@@ -17,7 +17,6 @@ Projet étudiant MBDS, trois personnes.
   passer ni commande de pilotage ni image.
 - **`controller/`** — l'application du pilote, Android natif, Kotlin + Compose.
 - **`tools/`** — banc d'essai, rejeu, tests de sécurité.
-- **`docs/`** — cadre du projet, jalons et décisions techniques.
 
 ## Le code généré
 
@@ -25,7 +24,7 @@ Les classes de messages sont **générées** depuis `contract/rc.proto` et ne
 sont jamais écrites ni modifiées à la main. Elles sont ignorées par git.
 
 ```bash
-./tools/generate_proto.sh        # Python -> contract/rc_pb2.py + .pyi
+make proto        # Python -> contract/rc_pb2.py + .pyi
 ```
 
 Côté Kotlin, le greffon Square Wire lit `contract/rc.proto` et génère les
@@ -33,27 +32,24 @@ classes à chaque build de `gateway/` et de `controller/` : rien à lancer.
 
 ## Lancer chaque partie
 
+`make` seul liste toutes les cibles.
+
 ```bash
-# Le contrat : vérifie l'enveloppe, les bornes, et réécrit vectors.json
-PYTHONPATH=contract uv run --project daemon python contract/protocol_ref.py
-
-# La voiture, en mode simulé, sans aucun matériel
-cd daemon && uv run python -m daemon
-
-# Le serveur d'appairage, sur le port 8080
-cd gateway && ./gradlew bootRun
-
-# L'application du pilote (appareil ou émulateur branché)
-cd controller && ./gradlew installDebug
+make contract     # vérifie l'enveloppe et les bornes, réécrit vectors.json
+make daemon       # la voiture, en mode simulé, sans aucun matériel
+make gateway      # le serveur d'appairage, sur le port 8080
+make controller   # l'application du pilote, sur un appareil branché
 ```
 
 ## Vérifications
 
 ```bash
-cd gateway && ./gradlew test                    # serveur
-cd controller && ./gradlew testDebugUnitTest    # pilote, sans émulateur
-cd daemon && uv run mypy --strict src ../contract/protocol_ref.py
+make check        # contrat + typage + les deux suites de tests
 ```
+
+Les cibles séparées : `make typecheck`, `make test-gateway`,
+`make test-controller`. `make clean` retire le code généré et les dossiers de
+build.
 
 `controller/local.properties` est propre à chaque machine : Android Studio le
 recrée, il n'est pas suivi par git.
