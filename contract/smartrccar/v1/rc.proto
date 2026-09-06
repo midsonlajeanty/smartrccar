@@ -28,12 +28,15 @@ enum ControlFlag {
   CONTROL_FLAG_ESTOP = 4;
 }
 
+// Zero means "not said", never "ready": an empty or truncated telemetry must
+// not decode into a car that claims to be fine.
 enum CarState {
-  CAR_STATE_READY = 0;
-  CAR_STATE_DRIVING = 1;
-  CAR_STATE_FAILSAFE = 2;
-  CAR_STATE_LOW_BATTERY = 3;
-  CAR_STATE_ERROR = 4;
+  CAR_STATE_UNSPECIFIED = 0;
+  CAR_STATE_READY = 1;
+  CAR_STATE_DRIVING = 2;
+  CAR_STATE_FAILSAFE = 3;
+  CAR_STATE_LOW_BATTERY = 4;
+  CAR_STATE_ERROR = 5;
 }
 
 // Phone -> car, 30 times per second.

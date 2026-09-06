@@ -3,7 +3,7 @@
 Ce document décrit tout ce que les trois projets doivent connaître l'un de
 l'autre. Rien de plus.
 
-La **forme des messages** est définie dans `rc.proto`, et uniquement là. Les
+La **forme des messages** est définie dans `smartrccar/v1/rc.proto`, et uniquement là. Les
 classes Kotlin en sont générées par Square Wire, les classes Python par
 `protoc`. Personne n'écrit un encodeur à la main.
 
@@ -77,7 +77,7 @@ exprimer et qui sont donc vérifiées à l'émission :
 | `battery_mv` | `uint32` | millivolts |
 | `rssi_dbm` | `sint32` | qualité du signal, négatif |
 | `temp_c` | `sint32` | degrés |
-| `state` | `CarState` | `READY`, `DRIVING`, `FAILSAFE`, `LOW_BATTERY`, `ERROR` |
+| `state` | `CarState` | `UNSPECIFIED`, `READY`, `DRIVING`, `FAILSAFE`, `LOW_BATTERY`, `ERROR` |
 | `rejected_packets` | `uint32` | compteur de paquets rejetés, affiché au pilote |
 
 ### Une propriété à connaître
@@ -219,8 +219,7 @@ Après toute modification de `rc.proto` :
 
 ```bash
 # Python
-python -m grpc_tools.protoc -I contract --python_out=contract \
-       --pyi_out=contract contract/rc.proto
+make proto
 # Kotlin : Wire régénère à la compilation
 cd gateway && ./gradlew generateProtos
 cd controller && ./gradlew generateProtos

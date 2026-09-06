@@ -23,7 +23,7 @@ setup: ## Create the workspace virtual environment and generate the message clas
 	@$(MAKE) --no-print-directory proto
 	@$(PY) python -c "print('workspace environment ready')"
 
-proto: ## Generate the Python message classes from contract/rc.proto
+proto: ## Generate the Python message classes from the .proto
 	@./tools/generate_proto.sh
 
 # --- run ------------------------------------------------------------------
@@ -81,7 +81,7 @@ typecheck: proto ## Run mypy --strict on the daemon, the contract and the tools
 # --- housekeeping ---------------------------------------------------------
 
 clean: ## Remove the generated code and the build directories
-	@rm -f contract/rc_pb2.py contract/rc_pb2.pyi
+	@rm -f contract/smartrccar/v1/rc_pb2.py contract/smartrccar/v1/rc_pb2.pyi
 	@$(GATEWAY) clean --quiet
 	@$(CONTROLLER) clean --quiet
 	@echo "cleaned"

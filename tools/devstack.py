@@ -44,7 +44,7 @@ from contract.protocol import (
     decode_telemetry,
     encode_control,
 )
-from contract.rc_pb2 import ControlCommand
+from contract.smartrccar.v1.rc_pb2 import ControlCommand
 from daemon.domain.state import CarState
 from tools.record import Recorder, Way
 

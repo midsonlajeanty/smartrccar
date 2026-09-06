@@ -9,7 +9,7 @@ Projet étudiant, trois personnes, soutenance à la fin.
 
 ```
 contract/     format des messages, commun aux trois — SOURCE DE VÉRITÉ
-  rc.proto            LA définition des messages, rien ne se réécrit à la main
+  smartrccar/v1/rc.proto  LA définition des messages, rien ne se réécrit à la main
   protocol.py     enveloppe, bornes, implémentation de référence
   vectors.json        messages encodés servant de test aux trois langages
   CONTRAT.md          la spécification écrite
@@ -119,7 +119,7 @@ Deux règles qui découlent de tout ça :
 
 ## Évolutivité du format des messages
 
-Les messages sont définis dans `contract/rc.proto`. Deux niveaux d'extension :
+Les messages sont définis dans `contract/smartrccar/v1/rc.proto`. Deux niveaux d'extension :
 
 - **Ajouter un champ** : numéro libre suivant, et il doit rester correct quand
   il est absent, puisqu'un ancien équipement ne l'enverra pas. Les numéros de

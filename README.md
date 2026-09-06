@@ -28,14 +28,14 @@ interpréteur.
 
 ## Le code généré
 
-Les classes de messages sont **générées** depuis `contract/rc.proto` et ne
+Les classes de messages sont **générées** depuis `contract/smartrccar/v1/rc.proto` et ne
 sont jamais écrites ni modifiées à la main. Elles sont ignorées par git.
 
 ```bash
 make proto        # Python -> contract/rc_pb2.py + .pyi
 ```
 
-Côté Kotlin, le greffon Square Wire lit `contract/rc.proto` et génère les
+Côté Kotlin, le greffon Square Wire lit `contract/smartrccar/v1/rc.proto` et génère les
 classes à chaque build de `gateway/` et de `controller/` : rien à lancer.
 
 ## Lancer chaque partie

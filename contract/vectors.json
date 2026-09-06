@@ -76,11 +76,11 @@
         "battery_mv": 12600,
         "rssi_dbm": -45,
         "temp_c": 24,
-        "state": 0,
+        "state": 1,
         "rejected_packets": 0
       },
-      "hex": "0102000720b862285930309187",
-      "payload_size": 7
+      "hex": "0102000920b8622859303038016f5c",
+      "payload_size": 9
     },
     {
       "name": "driving",
@@ -91,10 +91,10 @@
         "battery_mv": 11800,
         "rssi_dbm": -67,
         "temp_c": 38,
-        "state": 1,
+        "state": 2,
         "rejected_packets": 0
       },
-      "hex": "01020012087810e05d18de0220985c288501304c38016a7d",
+      "hex": "01020012087810e05d18de0220985c288501304c38025a1e",
       "payload_size": 18
     },
     {
@@ -106,10 +106,10 @@
         "battery_mv": 11200,
         "rssi_dbm": -90,
         "temp_c": 41,
-        "state": 2,
+        "state": 3,
         "rejected_packets": 17
       },
-      "hex": "0102001308e707109f8d0620c05728b301305238024011cfc3",
+      "hex": "0102001308e707109f8d0620c05728b301305238034011f8f3",
       "payload_size": 19
     },
     {
@@ -121,10 +121,10 @@
         "battery_mv": 10500,
         "rssi_dbm": -80,
         "temp_c": 55,
-        "state": 3,
+        "state": 4,
         "rejected_packets": 0
       },
-      "hex": "0102001608ffff0310ffffffff0f180f208452289f01306e38037dfa",
+      "hex": "0102001608ffff0310ffffffff0f180f208452289f01306e38040d1d",
       "payload_size": 22
     }
   ]

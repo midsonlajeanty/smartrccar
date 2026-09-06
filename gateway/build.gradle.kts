@@ -43,7 +43,7 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-// Message classes come from contract/rc.proto and are never hand-written.
+// Message classes come from contract/smartrccar/v1/rc.proto and are never hand-written.
 wire {
     sourcePath {
         srcDir("../contract")

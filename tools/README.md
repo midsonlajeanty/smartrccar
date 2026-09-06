@@ -16,5 +16,5 @@ Outillage transverse. Rien ici ne fait partie du produit livré.
   avec une horloge factice : pas d'attente réelle, pas de réseau, pas de GPIO.
 - `check_layers.py` — échoue si `daemon/domain/` importe quelque chose du
   monde extérieur.
-- `generate_proto.sh` — régénère les classes Python depuis `contract/rc.proto`.
+- `generate_proto.sh` — régénère les classes Python depuis `contract/smartrccar/v1/rc.proto`.
   Le Kotlin est généré par le greffon Wire au moment du build.

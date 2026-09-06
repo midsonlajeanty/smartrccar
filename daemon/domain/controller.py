@@ -16,7 +16,7 @@ from contract.protocol import (
     encode_telemetry,
     is_newer_seq,
 )
-from contract.rc_pb2 import Telemetry
+from contract.smartrccar.v1.rc_pb2 import Telemetry
 from daemon.domain.safety import Decision, decide
 from daemon.domain.state import CarState, DriverCommand, Setpoint, VehicleReading
 

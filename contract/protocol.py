@@ -24,7 +24,7 @@ from typing import Any, Final
 
 from google.protobuf.message import DecodeError
 
-from contract.rc_pb2 import CarState, ControlCommand, Telemetry
+from contract.smartrccar.v1.rc_pb2 import CarState, ControlCommand, Telemetry
 
 VERSION: Final = 1
 HEADER_SIZE: Final = 4

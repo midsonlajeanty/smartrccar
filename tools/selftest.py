@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from contract.protocol import ControlFlags, MessageType, encode_control, frame
-from contract.rc_pb2 import ControlCommand
+from contract.smartrccar.v1.rc_pb2 import ControlCommand
 from daemon.adapters.fake_clock import FakeClock
 from daemon.adapters.sim_driver import SimDriver
 from daemon.domain.controller import DriveController

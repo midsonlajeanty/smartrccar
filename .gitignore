@@ -2,8 +2,8 @@
 # Generated code. Never edited by hand, never committed.
 # Python classes come from tools/generate_proto.sh, Kotlin ones from Wire.
 # ---------------------------------------------------------------------------
-contract/rc_pb2.py
-contract/rc_pb2.pyi
+contract/smartrccar/v1/rc_pb2.py
+contract/smartrccar/v1/rc_pb2.pyi
 **/generated/
 
 # --- Python / uv ----------------------------------------------------------

@@ -18,11 +18,12 @@ from contract.protocol import (
 class CarState(IntEnum):
     """Mirror of CarState in rc.proto, so the core never handles a raw int."""
 
-    READY = 0
-    DRIVING = 1
-    FAILSAFE = 2
-    LOW_BATTERY = 3
-    ERROR = 4
+    UNSPECIFIED = 0
+    READY = 1
+    DRIVING = 2
+    FAILSAFE = 3
+    LOW_BATTERY = 4
+    ERROR = 5
 
 
 @dataclass(frozen=True)
