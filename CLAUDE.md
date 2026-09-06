@@ -18,7 +18,9 @@ gateway/      Kotlin + Spring Boot 4.1, Java 21, Gradle — serveur d'appairage
 controller/   Android natif, Kotlin + Compose — l'application du pilote
   app/src/main/kotlin/.../domain/    règles pures, testables sur la JVM
   app/src/main/kotlin/.../adapters/  sockets, manette, vidéo
-tools/        banc d'essai, rejeu, pilote clavier, tests de sécurité
+simulator/    le banc d'essai : role du telephone, console web, rejeu
+scripts/      les points d'entree, un fichier par commande
+tests/        selftest et verification des couches
 docs/         cadre, jalons, notes
 ```
 
@@ -38,7 +40,7 @@ docs/         cadre, jalons, notes
 
 3. **Les règles de sécurité sont vérifiées par des tests, pas par des
    commentaires.** Toute modification de `daemon/` doit laisser passer
-   `tools/selftest.py`.
+   `tests/selftest.py`.
 
 4. **Dans `controller/`, le `domain/` ne connaît pas Android.** Protocole,
    état du pilotage, santé de la liaison : du Kotlin pur, testé en tests
@@ -46,7 +48,7 @@ docs/         cadre, jalons, notes
    `adapters/`. C'est la frontière à respecter.
 
 5. **Le banc d'essai reste utilisable en permanence.** Toute évolution du
-   protocole ou de la télémétrie doit rester visible dans `tools/devstack.py`.
+   protocole ou de la télémétrie doit rester visible dans la console du banc d'essai.
    Un canal qu'on ne peut pas observer est un canal qu'on ne peut pas
    déboguer.
 

@@ -1,7 +1,7 @@
 """The safety rules of section 6 of the contract, as one pure function.
 
 Nothing here reads a clock or a socket: the caller passes the current time.
-That is what lets tools/selftest.py check a 300 ms timeout in microseconds,
+That is what lets tests/selftest.py check a 300 ms timeout in microseconds,
 with a fake clock and no hardware.
 """
 

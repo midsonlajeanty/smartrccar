@@ -1,34 +1,15 @@
-"""The test bench: one command for the whole chain, plus a console to watch it.
+"""The bench plays the part of the phone: it sends commands and listens.
 
-    make devstack                       car, server and console
-    make devstack ARGS="--no-gateway"   without the pairing server
-    make devstack ARGS="--record s.jsonl"
-
-The console on http://localhost:8000 does everything the phone does: it shows
-the full telemetry, the state machine, the packet rates both ways, the
-rejection counter and the command-to-echo latency, and it drives the car from
-the keyboard. During development the phone becomes optional, and a fault is
-seen on screen instead of guessed.
-
-Telemetry reaches the page over Server-Sent Events rather than a WebSocket:
-the traffic only flows one way, and SSE needs no handshake and no framing, so
-the bench stays dependency-free. Key presses go back up as plain POSTs.
+It holds no server and no subprocess. scripts/devstack.py wires it to the
+console and to a car; tests can drive it directly.
 """
 
 from __future__ import annotations
 
-import argparse
-import json
-import os
-import signal
 import socket
-import subprocess
-import sys
 import threading
 import time
 from collections import deque
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import Any
 
 from contract.protocol import (
@@ -46,14 +27,13 @@ from contract.protocol import (
 )
 from contract.smartrccar.v1.rc_pb2 import ControlCommand
 from daemon.domain.state import CarState
-from tools.record import Recorder, Way
+from simulator.recording import Recorder, Way
 
-ROOT = Path(__file__).resolve().parent.parent
-CONSOLE = Path(__file__).with_name("console.html")
 SEND_HZ = 30
 STEP = 8
 RELEASE = 5
-CONSOLE_PORT = 8000
+
+DIRECTIONS = frozenset({"up", "down", "left", "right"})
 
 
 class Bench:
@@ -87,7 +67,7 @@ class Bench:
 
     def hold(self, keys: list[str]) -> None:
         with self._lock:
-            self._held = {key for key in keys if key in {"up", "down", "left", "right"}}
+            self._held = {key for key in keys if key in DIRECTIONS}
 
     def press(self, action: str) -> None:
         with self._lock:
@@ -223,123 +203,3 @@ class Bench:
         self.running = False
         self._control.close()
         self._telemetry.close()
-
-
-def make_handler(bench: Bench) -> type[BaseHTTPRequestHandler]:
-    page = CONSOLE.read_bytes()
-
-    class Handler(BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
-
-        def log_message(self, format: str, *args: Any) -> None:
-            pass
-
-        def _headers(self, status: int, content_type: str, length: int | None = None) -> None:
-            self.send_response(status)
-            self.send_header("Content-Type", content_type)
-            if length is None:
-                self.send_header("Cache-Control", "no-store")
-            else:
-                self.send_header("Content-Length", str(length))
-            self.end_headers()
-
-        def do_GET(self) -> None:
-            if self.path == "/":
-                self._headers(200, "text/html; charset=utf-8", len(page))
-                self.wfile.write(page)
-            elif self.path == "/events":
-                self._headers(200, "text/event-stream")
-                try:
-                    while bench.running:
-                        payload = json.dumps(bench.snapshot())
-                        self.wfile.write(f"data: {payload}\n\n".encode())
-                        self.wfile.flush()
-                        time.sleep(0.1)
-                except (BrokenPipeError, ConnectionResetError):
-                    pass
-            else:
-                self._headers(404, "text/plain", 0)
-
-        def do_POST(self) -> None:
-            if self.path != "/input":
-                self._headers(404, "text/plain", 0)
-                return
-            length = int(self.headers.get("Content-Length", "0"))
-            try:
-                body = json.loads(self.rfile.read(length) or b"{}")
-            except ValueError:
-                self._headers(400, "text/plain", 0)
-                return
-            if isinstance(body.get("held"), list):
-                bench.hold([str(key) for key in body["held"]])
-            if isinstance(body.get("press"), str):
-                bench.press(body["press"])
-            self._headers(204, "text/plain", 0)
-
-    return Handler
-
-
-def start_car() -> subprocess.Popen[bytes]:
-    environment = dict(os.environ, RC_DRIVER="sim")
-    return subprocess.Popen([sys.executable, "-u", "-m", "daemon"], env=environment, cwd=ROOT)
-
-
-def start_gateway() -> subprocess.Popen[bytes]:
-    return subprocess.Popen(
-        ["./gradlew", "--quiet", "bootRun"], cwd=ROOT / "gateway", start_new_session=True
-    )
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="127.0.0.1", help="where the car listens")
-    parser.add_argument("--no-car", action="store_true", help="use a car already running")
-    parser.add_argument("--no-gateway", action="store_true", help="skip the pairing server")
-    parser.add_argument("--record", type=Path, help="write the whole session to this file")
-    parser.add_argument("--port", type=int, default=CONSOLE_PORT)
-    arguments = parser.parse_args()
-
-    children: list[subprocess.Popen[bytes]] = []
-    recorder = Recorder(arguments.record) if arguments.record else None
-    bench = Bench(arguments.host, recorder)
-    server = ThreadingHTTPServer(("127.0.0.1", arguments.port), make_handler(bench))
-    server.daemon_threads = True
-
-    if not arguments.no_car:
-        children.append(start_car())
-    if not arguments.no_gateway:
-        children.append(start_gateway())
-
-    threading.Thread(target=bench.send_loop, daemon=True).start()
-    threading.Thread(target=bench.receive_loop, daemon=True).start()
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-
-    print(f"\n  console  http://localhost:{arguments.port}")
-    print(f"  car      {arguments.host}:{CONTROL_PORT}, telemetry on {TELEMETRY_PORT}")
-    if recorder is not None:
-        print(f"  recording {arguments.record}")
-    print("\n  ctrl-c to stop everything\n")
-
-    stop = threading.Event()
-    signal.signal(signal.SIGINT, lambda *_: stop.set())
-    signal.signal(signal.SIGTERM, lambda *_: stop.set())
-    stop.wait()
-
-    print("stopping")
-    bench.close()
-    server.shutdown()
-    for child in children:
-        child.terminate()
-    for child in children:
-        try:
-            child.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            child.kill()
-    if recorder is not None:
-        recorder.close()
-        print(f"{recorder.packets} packets written to {arguments.record}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

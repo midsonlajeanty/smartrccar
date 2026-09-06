@@ -1,8 +1,4 @@
-"""Replays a recorded session, at its original pace or faster.
-
-    python tools/replay.py session.jsonl                 to the car
-    python tools/replay.py session.jsonl --to app        to a driver console
-    python tools/replay.py session.jsonl --speed 4       four times faster
+"""Replaying a recorded session, at its original pace or faster.
 
 Replaying the control packets against the car turns a fault that only showed
 up on the track into something reproducible at a desk. Replaying the
@@ -12,14 +8,12 @@ without a car.
 
 from __future__ import annotations
 
-import argparse
 import socket
-import sys
 import time
 from pathlib import Path
 
 from contract.protocol import CONTROL_PORT, TELEMETRY_PORT
-from tools.record import Way, read
+from simulator.recording import Way, read
 
 TARGETS = {
     "car": (Way.CONTROL, CONTROL_PORT),
@@ -61,22 +55,3 @@ def replay(path: Path, target: str, host: str, speed: float, quiet: bool) -> int
         sender.close()
     print(f"\r{sent} packets replayed")
     return 0
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("recording", type=Path)
-    parser.add_argument("--to", choices=sorted(TARGETS), default="car")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--speed", type=float, default=1.0)
-    parser.add_argument("--quiet", action="store_true")
-    arguments = parser.parse_args()
-    if arguments.speed <= 0:
-        parser.error("--speed must be greater than zero")
-    return replay(
-        arguments.recording, arguments.to, arguments.host, arguments.speed, arguments.quiet
-    )
-
-
-if __name__ == "__main__":
-    sys.exit(main())

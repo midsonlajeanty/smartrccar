@@ -8,9 +8,9 @@ PY := uv run
 GATEWAY := cd gateway && ./gradlew
 CONTROLLER := cd controller && ./gradlew
 
-.PHONY: help setup proto contract daemon pilot devstack replay gateway controller \
-        check selftest layers lint format test test-gateway test-controller \
-        typecheck clean
+.PHONY: help setup proto console contract daemon pilot devstack replay \
+        gateway controller check selftest layers lint format test \
+        test-gateway test-controller typecheck clean
 
 help: ## List the available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -24,7 +24,10 @@ setup: ## Create the workspace virtual environment and generate the message clas
 	@$(PY) python -c "print('workspace environment ready')"
 
 proto: ## Generate the Python message classes from the .proto
-	@./tools/generate_proto.sh
+	@./scripts/generate_proto.sh
+
+console: ## Rebuild the web console (needs bun); dist/ is committed
+	@cd simulator/web && bun install --frozen-lockfile && bun run build
 
 # --- run ------------------------------------------------------------------
 
@@ -35,13 +38,13 @@ daemon: proto ## Run the car software, simulated driver, no hardware needed
 	@RC_DRIVER=$${RC_DRIVER:-sim} $(PY) python -m daemon
 
 pilot: ## Drive the car from the keyboard, same protocol as the application
-	@$(PY) python tools/pilot.py
+	@$(PY) python scripts/pilot.py
 
 devstack: proto ## Car, pairing server and web console, in one command
-	@$(PY) python tools/devstack.py $(ARGS)
+	@$(PY) python scripts/devstack.py $(ARGS)
 
 replay: ## Replay a recorded session: make replay ARGS="session.jsonl --speed 4"
-	@$(PY) python tools/replay.py $(ARGS)
+	@$(PY) python scripts/replay.py $(ARGS)
 
 gateway: ## Run the pairing server on port 8080
 	@$(GATEWAY) bootRun
@@ -54,10 +57,10 @@ controller: ## Build and install the driver application on a plugged device
 check: contract lint typecheck selftest test ## Everything that must pass before handing back
 
 selftest: layers ## Check the safety rules with a fake clock, no hardware
-	@$(PY) python tools/selftest.py
+	@$(PY) python tests/selftest.py
 
 layers: ## Fail if daemon/domain imports anything from the outside world
-	@$(PY) python tools/check_layers.py
+	@$(PY) python tests/check_layers.py
 
 lint: ## Check formatting and lint rules
 	@$(PY) ruff format --check .
@@ -75,8 +78,8 @@ test-gateway: ## Run the pairing server tests
 test-controller: ## Run the driver tests on the JVM, without an emulator
 	@$(CONTROLLER) testDebugUnitTest
 
-typecheck: proto ## Run mypy --strict on the daemon, the contract and the tools
-	@$(PY) mypy --strict daemon contract tools
+typecheck: proto ## Run mypy --strict on every Python package
+	@$(PY) mypy --strict contract daemon simulator scripts tests
 
 # --- housekeeping ---------------------------------------------------------
 

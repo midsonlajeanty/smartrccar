@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Banc d'essai - Smart RC Car</title>
+  </head>
+  <body>
+    <header>
+      <h1>Banc d'essai</h1>
+      <p id="link" class="link">connexion au banc...</p>
+    </header>
+
+    <main>
+      <section class="grid" id="readouts"></section>
+
+      <section class="sticks">
+        <div class="stick">
+          <span class="label">direction</span>
+          <div class="track"><div class="fill" id="steering-fill"></div></div>
+          <span class="number" id="steering-value">0</span>
+        </div>
+        <div class="stick">
+          <span class="label">accélération</span>
+          <div class="track"><div class="fill" id="throttle-fill"></div></div>
+          <span class="number" id="throttle-value">0</span>
+        </div>
+      </section>
+
+      <section class="flags">
+        <span class="flag" id="flag-headlights">phares</span>
+        <span class="flag" id="flag-horn">klaxon</span>
+        <span class="flag" id="flag-estop">arrêt d'urgence</span>
+      </section>
+    </main>
+
+    <footer>
+      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+      pour conduire · <kbd>espace</kbd> arrêt d'urgence · <kbd>N</kbd> neutre ·
+      <kbd>H</kbd> phares · <kbd>K</kbd> klaxon
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

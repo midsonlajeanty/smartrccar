@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # Generated code. Never edited by hand, never committed.
-# Python classes come from tools/generate_proto.sh, Kotlin ones from Wire.
+# Python classes come from scripts/generate_proto.sh, Kotlin ones from Wire.
 # ---------------------------------------------------------------------------
 contract/smartrccar/v1/rc_pb2.py
 contract/smartrccar/v1/rc_pb2.pyi
@@ -11,8 +11,8 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 build/
-dist/
 wheels/
+/dist/
 .venv/
 .mypy_cache/
 .pytest_cache/
@@ -36,6 +36,10 @@ local.properties
 captures/
 .cxx/
 output.json
+
+# --- Node, pour la console du banc d'essai ---------------------------------
+node_modules/
+# simulator/web/dist est versionne: le banc doit marcher sans bun
 
 # --- IDE ------------------------------------------------------------------
 .idea/

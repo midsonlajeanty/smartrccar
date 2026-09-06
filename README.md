@@ -16,7 +16,10 @@ Projet étudiant MBDS, trois personnes.
 - **`gateway/`** — le serveur d'appairage, Kotlin + Spring Boot, qui ne voit
   passer ni commande de pilotage ni image.
 - **`controller/`** — l'application du pilote, Android natif, Kotlin + Compose.
-- **`tools/`** — banc d'essai, rejeu, tests de sécurité.
+- **`simulator/`** — le banc d'essai : le rôle du téléphone, la console web
+  (projet Vite en TypeScript) et le rejeu de sessions.
+- **`scripts/`** — un fichier par commande, sans logique métier.
+- **`tests/`** — les règles de sécurité et la vérification des couches.
 
 Le Python du projet tient dans un seul `pyproject.toml`, à la racine.
 `contract/` et `daemon/` sont deux paquets posés là où ils sont : pas de
@@ -57,6 +60,10 @@ make devstack                             # voiture + serveur + console web
 make devstack ARGS="--record s.jsonl"     # en enregistrant la session
 make replay ARGS="s.jsonl --speed 4"      # rejouer, quatre fois plus vite
 ```
+
+La console est un projet Vite en TypeScript, dans `simulator/web`. Son
+`dist/` est versionné pour que le banc démarre sans bun ; `make console` le
+reconstruit après une modification de la page.
 
 `make devstack` ouvre `http://localhost:8000` : télémétrie complète, état,
 paquets par seconde dans les deux sens, rejets, latence, et conduite au

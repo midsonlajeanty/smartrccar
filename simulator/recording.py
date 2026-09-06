@@ -7,23 +7,17 @@ The file is JSON Lines, one packet per line:
 `t_ms` counts from the first packet of the session, so a recording replays at
 its original pace without needing a wall clock.
 
-The recorder is used by tools/devstack.py, which sees both directions. Run
-standalone, it can only see what reaches this machine:
-
-    python tools/record.py session.jsonl        records incoming telemetry
+The recorder is used by the bench, which sees both directions. Run standalone
+through scripts/record.py, it only sees what reaches this machine.
 """
 
 from __future__ import annotations
 
 import json
-import socket
-import sys
 import time
 from enum import StrEnum
 from pathlib import Path
 from types import TracebackType
-
-from contract.protocol import TELEMETRY_PORT
 
 
 class Way(StrEnum):
@@ -75,28 +69,3 @@ def read(path: Path) -> list[tuple[int, Way, bytes]]:
         except (ValueError, KeyError) as exc:
             raise SystemExit(f"{path}:{number} is not a valid recording line: {exc}") from exc
     return packets
-
-
-def main() -> int:
-    if len(sys.argv) != 2:
-        print(__doc__)
-        return 2
-    path = Path(sys.argv[1])
-    listener = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    listener.bind(("0.0.0.0", TELEMETRY_PORT))
-    print(f"recording telemetry into {path}, stop with ctrl-c")
-    with Recorder(path) as recorder:
-        try:
-            while True:
-                recorder.write(Way.TELEMETRY, listener.recv(2048))
-        except KeyboardInterrupt:
-            pass
-        finally:
-            listener.close()
-            print(f"\n{recorder.packets} packets written to {path}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

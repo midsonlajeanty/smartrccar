@@ -24,7 +24,7 @@ from daemon.domain.safety import (
     steering_limit,
 )
 from daemon.domain.state import CarState, DriverCommand, VehicleReading
-from tools.record import Recorder, Way, read
+from simulator.recording import Recorder, Way, read
 
 FULL_BATTERY = VehicleReading(speed_cms=0, battery_mv=12600, temp_c=24, rssi_dbm=-50)
 
