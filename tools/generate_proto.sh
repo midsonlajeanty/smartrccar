@@ -5,7 +5,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-uv run --project "$root/daemon" python -m grpc_tools.protoc \
+uv run --project "$root" python -m grpc_tools.protoc \
   --proto_path="$root/contract" \
   --python_out="$root/contract" \
   --pyi_out="$root/contract" \

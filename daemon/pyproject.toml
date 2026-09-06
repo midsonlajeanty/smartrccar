@@ -8,7 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "protobuf>=6.33.0",
+    "contract",
 ]
 
 [project.scripts]
@@ -18,14 +18,3 @@ daemon = "daemon:main"
 requires = ["uv_build>=0.12.10,<0.13.0"]
 build-backend = "uv_build"
 
-[dependency-groups]
-dev = [
-    "grpcio-tools>=1.76.0",
-    "mypy>=1.18.0",
-    "types-protobuf>=6.30.0",
-]
-
-[tool.mypy]
-strict = true
-mypy_path = "../contract"
-exclude = "rc_pb2\\.py$"

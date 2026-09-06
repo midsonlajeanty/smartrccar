@@ -1,0 +1,33 @@
+# Root of the uv workspace. It builds nothing: it exists so that the whole
+# repository shares one virtual environment, which is what editors resolve.
+
+[project]
+name = "smartrccar"
+version = "0.1.0"
+description = "Smart RC Car - development workspace"
+requires-python = ">=3.13"
+dependencies = [
+    "contract",
+    "daemon",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["contract", "daemon"]
+
+[tool.uv.sources]
+contract = { workspace = true }
+daemon = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "grpcio-tools>=1.76.0",
+    "mypy>=1.18.0",
+    "types-protobuf>=6.30.0",
+]
+
+[tool.mypy]
+strict = true
+exclude = ['rc_pb2\.py$']

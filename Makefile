@@ -4,7 +4,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-DAEMON := uv run --project daemon
+PY := uv run
 GATEWAY := cd gateway && ./gradlew
 CONTROLLER := cd controller && ./gradlew
 
@@ -17,8 +17,10 @@ help: ## List the available targets
 
 # --- setup ----------------------------------------------------------------
 
-setup: proto ## Install the Python dependencies and generate the message classes
-	@$(DAEMON) python -c "print('daemon environment ready')"
+setup: ## Create the workspace virtual environment and generate the message classes
+	@uv sync
+	@$(MAKE) --no-print-directory proto
+	@$(PY) python -c "print('workspace environment ready')"
 
 proto: ## Generate the Python message classes from contract/rc.proto
 	@./tools/generate_proto.sh
@@ -26,10 +28,10 @@ proto: ## Generate the Python message classes from contract/rc.proto
 # --- run ------------------------------------------------------------------
 
 contract: proto ## Check the envelope and rewrite contract/vectors.json
-	@PYTHONPATH=contract $(DAEMON) python contract/protocol_ref.py
+	@$(PY) python contract/protocol_ref.py
 
 daemon: proto ## Run the car software, simulated driver, no hardware needed
-	@RC_DRIVER=$${RC_DRIVER:-sim} $(DAEMON) python -m daemon
+	@RC_DRIVER=$${RC_DRIVER:-sim} $(PY) python -m daemon
 
 gateway: ## Run the pairing server on port 8080
 	@$(GATEWAY) bootRun
@@ -50,7 +52,7 @@ test-controller: ## Run the driver tests on the JVM, without an emulator
 	@$(CONTROLLER) testDebugUnitTest
 
 typecheck: proto ## Run mypy --strict on the daemon and the contract
-	@cd daemon && uv run mypy --strict src ../contract/protocol_ref.py
+	@$(PY) mypy --strict daemon/src contract
 
 # --- housekeeping ---------------------------------------------------------
 
