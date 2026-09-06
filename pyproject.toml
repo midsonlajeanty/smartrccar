@@ -1,6 +1,3 @@
-# One Python project for the whole repository: contract/ and daemon/ are
-# packages sitting where they are, with no src/ level and no repeated name.
-
 [project]
 name = "smartrccar"
 version = "0.1.0"
@@ -27,6 +24,7 @@ packages = ["contract", "daemon"]
 [dependency-groups]
 dev = [
     "grpcio-tools>=1.76.0",
+    "ruff>=0.14.0",
     "mypy>=1.18.0",
     "types-protobuf>=6.30.0",
 ]
@@ -34,3 +32,15 @@ dev = [
 [tool.mypy]
 strict = true
 exclude = ['rc_pb2\.py$']
+
+# pigpio only exists on the car. The driver imports it lazily for that reason.
+[[tool.mypy.overrides]]
+module = "pigpio"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 96
+extend-exclude = ["rc_pb2.py", "rc_pb2.pyi"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]

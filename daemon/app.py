@@ -1,0 +1,84 @@
+"""The wiring, in one place, in plain sight. No factory, no plugin registry."""
+
+from __future__ import annotations
+
+import logging
+import signal
+from types import FrameType
+
+from daemon.adapters.sim_driver import SimDriver
+from daemon.adapters.system_clock import SystemClock
+from daemon.adapters.udp_command_source import UdpCommandSource
+from daemon.adapters.udp_telemetry_sink import UdpTelemetrySink
+from daemon.config import Config, DriverKind
+from daemon.domain.controller import DriveController
+from daemon.ports import Clock, HardwareDriver
+
+logger = logging.getLogger("rc.daemon")
+
+
+def build_driver(kind: DriverKind) -> HardwareDriver:
+    if kind is DriverKind.SIM:
+        return SimDriver()
+    from daemon.adapters.pigpio_driver import PigpioDriver
+
+    return PigpioDriver()
+
+
+def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
+    source = UdpCommandSource(config.bind_host, config.control_port)
+    sink = UdpTelemetrySink(config.telemetry_port)
+    controller = DriveController(session_start_ms=clock.now_ms())
+
+    loop_period_s = 1 / config.loop_hz
+    telemetry_period_ms = 1000 // config.telemetry_hz
+    next_telemetry_ms = clock.now_ms()
+    running = True
+
+    def stop(signum: int, frame: FrameType | None) -> None:
+        nonlocal running
+        running = False
+
+    signal.signal(signal.SIGINT, stop)
+    signal.signal(signal.SIGTERM, stop)
+
+    logger.info(
+        "listening for commands on %s:%d, telemetry to port %d, driver=%s",
+        config.bind_host,
+        config.control_port,
+        config.telemetry_port,
+        config.driver.value,
+    )
+
+    previous_state = controller.state
+    try:
+        while running:
+            packet = source.receive(loop_period_s)
+            now_ms = clock.now_ms()
+            if packet is not None:
+                controller.on_packet(packet, now_ms)
+                if source.last_sender is not None:
+                    sink.aim_at(source.last_sender[0])
+
+            reading = driver.read()
+            decision = controller.step(now_ms, reading)
+            driver.apply(decision.setpoint)
+
+            if decision.state is not previous_state:
+                logger.info("state %s: %s", decision.state.name, decision.reason)
+                previous_state = decision.state
+
+            if now_ms >= next_telemetry_ms:
+                sink.publish(controller.telemetry(now_ms, reading))
+                next_telemetry_ms = now_ms + telemetry_period_ms
+    finally:
+        driver.close()
+        source.close()
+        sink.close()
+        logger.info("stopped, %d packets rejected", controller.rejected_packets)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    config = Config.from_env()
+    run(config, SystemClock(), build_driver(config.driver))

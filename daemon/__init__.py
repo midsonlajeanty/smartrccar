@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from daemon!")
+from daemon.app import main
+
+__all__ = ["main"]

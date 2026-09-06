@@ -1,0 +1,262 @@
+"""Safety rules, checked with a fake clock: no waiting, no network, no GPIO.
+
+Run: make selftest
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Callable
+
+from contract.protocol import ControlFlags, MessageType, encode_control, frame
+from contract.rc_pb2 import ControlCommand
+from daemon.adapters.fake_clock import FakeClock
+from daemon.adapters.sim_driver import SimDriver
+from daemon.domain.controller import DriveController
+from daemon.domain.safety import (
+    CUTOFF_MS,
+    DECAY_START_MS,
+    MIN_STEERING_SHARE,
+    TOP_SPEED_CMS,
+    decide,
+    steering_limit,
+)
+from daemon.domain.state import CarState, DriverCommand, VehicleReading
+
+FULL_BATTERY = VehicleReading(speed_cms=0, battery_mv=12600, temp_c=24, rssi_dbm=-50)
+
+
+def command(
+    *,
+    throttle: int = 0,
+    steering: int = 0,
+    flags: ControlFlags = ControlFlags.NONE,
+    at_ms: int = 0,
+    seq: int = 1,
+) -> DriverCommand:
+    return DriverCommand(
+        seq=seq, steering=steering, throttle=throttle, flags=flags, received_at_ms=at_ms
+    )
+
+
+def check(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+# --------------------------------------------------------------------------
+# Safety rules, section 6 of the contract
+# --------------------------------------------------------------------------
+
+
+def test_fresh_command_is_applied() -> None:
+    decision = decide(CarState.READY, command(throttle=80), 0, 12600, 0)
+    check(decision.setpoint.throttle == 80, "a fresh command must go through")
+    check(decision.state is CarState.DRIVING, "throttle means DRIVING")
+
+
+def test_throttle_decays_between_150_and_300_ms() -> None:
+    driving = command(throttle=100)
+    midpoint = decide(CarState.DRIVING, driving, DECAY_START_MS + 75, 12600, 0)
+    check(midpoint.setpoint.throttle == 50, "half the window must halve the throttle")
+    check(midpoint.state is CarState.FAILSAFE, "a decaying link is a failsafe")
+
+    just_before = decide(CarState.DRIVING, driving, DECAY_START_MS, 12600, 0)
+    check(just_before.setpoint.throttle == 100, "no decay before 150 ms")
+
+
+def test_cutoff_past_300_ms() -> None:
+    decision = decide(CarState.DRIVING, command(throttle=100, steering=80), CUTOFF_MS, 12600, 0)
+    check(decision.setpoint.throttle == 0, "past 300 ms the throttle is zero")
+    check(decision.setpoint.steering == 0, "past 300 ms the steering is centred")
+    check(decision.state is CarState.FAILSAFE, "past 300 ms the car is in failsafe")
+
+
+def test_estop_cuts_without_decay() -> None:
+    decision = decide(
+        CarState.DRIVING, command(throttle=100, flags=ControlFlags.ESTOP), 0, 12600, 0
+    )
+    check(decision.setpoint.throttle == 0, "an emergency stop is immediate")
+    check(decision.state is CarState.FAILSAFE, "an emergency stop means failsafe")
+
+
+def test_low_battery_limits_throttle() -> None:
+    decision = decide(CarState.DRIVING, command(throttle=100), 0, 10400, 0)
+    check(decision.setpoint.throttle == 30, "below 10.5 V the throttle is capped")
+    check(decision.state is CarState.LOW_BATTERY, "below 10.5 V the state says so")
+
+
+def test_critical_battery_cuts_the_motor() -> None:
+    decision = decide(CarState.DRIVING, command(throttle=100), 0, 9800, 0)
+    check(decision.setpoint.throttle == 0, "below 9.9 V the motor is cut")
+    check(decision.state is CarState.LOW_BATTERY, "below 9.9 V the state says so")
+
+
+def test_leaving_failsafe_needs_a_neutral_command() -> None:
+    still_pushing = decide(CarState.FAILSAFE, command(throttle=100), 0, 12600, 0)
+    check(still_pushing.setpoint.throttle == 0, "the car must not leap back to life")
+    check(still_pushing.state is CarState.FAILSAFE, "it stays in failsafe")
+
+    released = decide(CarState.FAILSAFE, command(throttle=0), 0, 12600, 0)
+    check(released.state is CarState.READY, "a neutral command releases the car")
+
+
+def test_steering_is_limited_by_speed() -> None:
+    check(steering_limit(0) == 100, "full travel when stopped")
+    check(
+        steering_limit(TOP_SPEED_CMS) == round(100 * MIN_STEERING_SHARE),
+        "40 percent of travel at top speed",
+    )
+    fast = decide(
+        CarState.DRIVING, command(throttle=100, steering=100), 0, 12600, TOP_SPEED_CMS
+    )
+    check(fast.setpoint.steering == 40, "a full lock at top speed is trimmed to 40")
+
+
+# --------------------------------------------------------------------------
+# Reception rules, section 5 of the contract
+# --------------------------------------------------------------------------
+
+
+def test_corrupted_packet_is_counted_and_dropped() -> None:
+    controller = DriveController(session_start_ms=0)
+    corrupted = bytearray(encode_control(ControlCommand(seq=1, throttle=50)))
+    corrupted[5] ^= 0xFF
+    check(not controller.on_packet(bytes(corrupted), 0), "a bad CRC is dropped")
+    check(controller.rejected_packets == 1, "a bad CRC is counted")
+    check(controller.last_command is None, "a bad packet never reaches the core")
+
+
+def test_stale_sequence_is_dropped() -> None:
+    controller = DriveController(session_start_ms=0)
+    controller.on_packet(encode_control(ControlCommand(seq=10, throttle=50)), 0)
+    check(
+        not controller.on_packet(encode_control(ControlCommand(seq=9, throttle=100)), 0),
+        "an out-of-order packet is dropped",
+    )
+    check(controller.rejected_packets == 1, "an out-of-order packet is counted")
+
+    check(
+        controller.on_packet(encode_control(ControlCommand(seq=11, throttle=20)), 0),
+        "the next packet still goes through",
+    )
+
+
+def test_sequence_wraps_past_65535() -> None:
+    controller = DriveController(session_start_ms=0)
+    controller.on_packet(encode_control(ControlCommand(seq=65535, throttle=10)), 0)
+    check(
+        controller.on_packet(encode_control(ControlCommand(seq=0, throttle=20)), 0),
+        "after 65535 comes 0, and 0 is newer",
+    )
+
+
+def test_wrong_type_is_dropped() -> None:
+    controller = DriveController(session_start_ms=0)
+    check(not controller.on_packet(frame(MessageType.TELEMETRY, b""), 0), "wrong type")
+    check(controller.rejected_packets == 1, "a wrong type is counted")
+
+
+# --------------------------------------------------------------------------
+# End to end on the simulated driver, with the fake clock
+# --------------------------------------------------------------------------
+
+
+def test_end_to_end_losing_the_driver_puts_the_car_in_safety() -> None:
+    clock = FakeClock()
+    driver = SimDriver()
+    controller = DriveController(session_start_ms=clock.now_ms())
+
+    # A car boots in failsafe: the driver releases it with a neutral command
+    # before anything moves. That is the contract, not a warm-up.
+    controller.on_packet(encode_control(ControlCommand(seq=1)), clock.now_ms())
+    controller.step(clock.now_ms(), driver.read())
+    check(controller.state is CarState.READY, "a neutral command releases the car")
+
+    for seq in range(2, 60):
+        clock.advance(33)
+        controller.on_packet(
+            encode_control(ControlCommand(seq=seq, throttle=80, steering=10)),
+            clock.now_ms(),
+        )
+        decision = controller.step(clock.now_ms(), driver.read())
+        driver.apply(decision.setpoint)
+
+    reading = driver.read()
+    check(reading.speed_cms > 100, f"the car should be moving, got {reading.speed_cms}")
+    check(controller.state is CarState.DRIVING, "the car should be driving")
+
+    # The driver goes silent for a second. Nothing else changes.
+    for _ in range(30):
+        clock.advance(33)
+        decision = controller.step(clock.now_ms(), driver.read())
+        driver.apply(decision.setpoint)
+
+    check(controller.state is CarState.FAILSAFE, "silence must lead to failsafe")
+    check(controller.setpoint.throttle == 0, "silence must cut the throttle")
+    check(driver.read().speed_cms < 10, "the car must be coasting to a stop")
+
+    # Coming back with the throttle still down must not restart the car.
+    clock.advance(33)
+    controller.on_packet(encode_control(ControlCommand(seq=200, throttle=80)), clock.now_ms())
+    controller.step(clock.now_ms(), driver.read())
+    check(controller.state is CarState.FAILSAFE, "the car must stay in failsafe")
+
+    clock.advance(33)
+    controller.on_packet(encode_control(ControlCommand(seq=201)), clock.now_ms())
+    controller.step(clock.now_ms(), driver.read())
+    check(controller.state is CarState.READY, "a neutral command releases the car")
+
+
+def test_telemetry_round_trips() -> None:
+    from contract.protocol import decode_telemetry
+
+    controller = DriveController(session_start_ms=1000)
+    controller.rejected_packets = 7
+    packet = controller.telemetry(4000, FULL_BATTERY)
+    telemetry = decode_telemetry(packet)
+    check(telemetry.t_ms == 3000, "t_ms counts from the session start")
+    check(telemetry.rejected_packets == 7, "the rejection counter is published")
+    check(telemetry.battery_mv == 12600, "the battery is published")
+
+
+TESTS: list[Callable[[], None]] = [
+    test_fresh_command_is_applied,
+    test_throttle_decays_between_150_and_300_ms,
+    test_cutoff_past_300_ms,
+    test_estop_cuts_without_decay,
+    test_low_battery_limits_throttle,
+    test_critical_battery_cuts_the_motor,
+    test_leaving_failsafe_needs_a_neutral_command,
+    test_steering_is_limited_by_speed,
+    test_corrupted_packet_is_counted_and_dropped,
+    test_stale_sequence_is_dropped,
+    test_sequence_wraps_past_65535,
+    test_wrong_type_is_dropped,
+    test_end_to_end_losing_the_driver_puts_the_car_in_safety,
+    test_telemetry_round_trips,
+]
+
+
+def main() -> int:
+    failures = 0
+    for test in TESTS:
+        name = test.__name__.removeprefix("test_").replace("_", " ")
+        try:
+            test()
+        except AssertionError as failure:
+            failures += 1
+            print(f"FAIL  {name}\n      {failure}")
+        else:
+            print(f"ok    {name}")
+
+    print()
+    if failures:
+        print(f"{failures} of {len(TESTS)} checks failed")
+        return 1
+    print(f"all {len(TESTS)} checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

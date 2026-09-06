@@ -9,10 +9,10 @@ classes Kotlin en sont générées par Square Wire, les classes Python par
 
 Ce document décrit ce que protobuf ne peut pas exprimer : l'enveloppe de
 transport, les bornes des valeurs, les règles de réception et de sécurité.
-`protocol_ref.py` en est l'implémentation de référence, et `vectors.json`
+`protocol.py` en est l'implémentation de référence, et `vectors.json`
 contient des messages encodés servant de test aux trois langages.
 
-**En cas de désaccord entre ce texte et `protocol_ref.py`, c'est le code qui
+**En cas de désaccord entre ce texte et `protocol.py`, c'est le code qui
 gagne.**
 
 ---

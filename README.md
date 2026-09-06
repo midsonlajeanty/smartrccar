@@ -10,7 +10,7 @@ Projet étudiant MBDS, trois personnes.
 
 - **`contract/`** — la définition des messages (`rc.proto`), l'enveloppe de
   transport et les règles que protobuf ne sait pas exprimer (`CONTRAT.md`,
-  `protocol_ref.py`, `vectors.json`). Source de vérité des trois projets.
+  `protocol.py`, `vectors.json`). Source de vérité des trois projets.
 - **`daemon/`** — le logiciel embarqué de la voiture, Python + uv, qui tourne
   sur le Raspberry Pi et sait fonctionner sans matériel (`RC_DRIVER=sim`).
 - **`gateway/`** — le serveur d'appairage, Kotlin + Spring Boot, qui ne voit
@@ -22,7 +22,7 @@ Le Python du projet tient dans un seul `pyproject.toml`, à la racine.
 `contract/` et `daemon/` sont deux paquets posés là où ils sont : pas de
 niveau `src/`, pas de dossier qui répète le nom du projet. `make setup` crée
 un unique `.venv` à la racine et installe le tout en mode éditable, donc
-`contract.protocol_ref`, le `rc_pb2` généré et `daemon` se résolvent partout,
+`contract.protocol`, le `rc_pb2` généré et `daemon` se résolvent partout,
 y compris dans l'éditeur. Il suffit de lui désigner `.venv/bin/python` comme
 interpréteur.
 
@@ -45,17 +45,24 @@ classes à chaque build de `gateway/` et de `controller/` : rien à lancer.
 ```bash
 make contract     # vérifie l'enveloppe et les bornes, réécrit vectors.json
 make daemon       # la voiture, en mode simulé, sans aucun matériel
+make pilot        # pilote clavier, dans un second terminal
 make gateway      # le serveur d'appairage, sur le port 8080
 make controller   # l'application du pilote, sur un appareil branché
 ```
 
+Pour conduire : `make daemon` d'un côté, `make pilot` de l'autre. Flèches ou
+ZQSD pour rouler, espace pour l'arrêt d'urgence, `n` pour revenir au neutre.
+Couper le pilote fait passer la voiture en sécurité au bout de 300 ms.
+
 ## Vérifications
 
 ```bash
-make check        # contrat + typage + les deux suites de tests
+make check        # tout : contrat, lint, typage, sécurité, tests Kotlin
 ```
 
-Les cibles séparées : `make typecheck`, `make test-gateway`,
+Les cibles séparées : `make selftest` (les règles de sécurité, avec une
+horloge factice, donc instantané), `make layers` (le cœur n'importe rien du
+dehors), `make lint`, `make format`, `make typecheck`, `make test-gateway`,
 `make test-controller`. `make clean` retire le code généré et les dossiers de
 build.
 

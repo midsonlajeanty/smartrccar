@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import json
 import struct
-from pathlib import Path
 from enum import IntEnum, IntFlag
+from pathlib import Path
 from typing import Any, Final
 
 from google.protobuf.message import DecodeError
@@ -84,6 +84,7 @@ def clamp(value: int, low: int, high: int) -> int:
 # Envelope
 # --------------------------------------------------------------------------
 
+
 def frame(msg_type: MessageType, payload: bytes) -> bytes:
     """Wrap a serialized protobuf message in the transport envelope."""
     _require(len(payload) <= MAX_PAYLOAD, f"payload too large: {len(payload)}")
@@ -110,12 +111,13 @@ def unframe(packet: bytes) -> tuple[MessageType, bytes]:
         msg_type = MessageType(raw_type)
     except ValueError as exc:
         raise PacketError(f"unknown message type {raw_type}") from exc
-    return msg_type, packet[HEADER_SIZE:HEADER_SIZE + length]
+    return msg_type, packet[HEADER_SIZE : HEADER_SIZE + length]
 
 
 # --------------------------------------------------------------------------
 # Control
 # --------------------------------------------------------------------------
+
 
 def validate_control(command: ControlCommand) -> None:
     """Rules protobuf cannot express. Applied before sending."""
@@ -164,6 +166,7 @@ def is_neutral(command: ControlCommand) -> bool:
 # Telemetry
 # --------------------------------------------------------------------------
 
+
 def encode_telemetry(telemetry: Telemetry) -> bytes:
     _require(0 <= telemetry.seq <= 0xFFFF, f"seq out of range: {telemetry.seq}")
     _require(-128 <= telemetry.rssi_dbm <= 127, f"rssi out of range: {telemetry.rssi_dbm}")
@@ -194,24 +197,63 @@ CONTROL_CASES: Final[list[tuple[str, ControlCommand]]] = [
     ("neutral", ControlCommand()),
     ("full_throttle_right", ControlCommand(seq=1, t_ms=1000, steering=100, throttle=100)),
     ("reverse_left", ControlCommand(seq=2, t_ms=2500, steering=-100, throttle=-100)),
-    ("headlights_and_horn", ControlCommand(
-        seq=300, t_ms=60000, steering=25, throttle=40,
-        flags=int(ControlFlags.HEADLIGHTS | ControlFlags.HORN))),
-    ("emergency_stop", ControlCommand(
-        seq=65535, t_ms=4294967295, flags=int(ControlFlags.ESTOP))),
+    (
+        "headlights_and_horn",
+        ControlCommand(
+            seq=300,
+            t_ms=60000,
+            steering=25,
+            throttle=40,
+            flags=int(ControlFlags.HEADLIGHTS | ControlFlags.HORN),
+        ),
+    ),
+    (
+        "emergency_stop",
+        ControlCommand(seq=65535, t_ms=4294967295, flags=int(ControlFlags.ESTOP)),
+    ),
 ]
 
 TELEMETRY_CASES: Final[list[tuple[str, Telemetry]]] = [
-    ("stopped", Telemetry(battery_mv=12600, rssi_dbm=-45, temp_c=24,
-                          state=CarState.CAR_STATE_READY)),
-    ("driving", Telemetry(seq=120, t_ms=12000, speed_cms=350, battery_mv=11800,
-                          rssi_dbm=-67, temp_c=38, state=CarState.CAR_STATE_DRIVING)),
-    ("failsafe", Telemetry(seq=999, t_ms=99999, battery_mv=11200, rssi_dbm=-90,
-                           temp_c=41, state=CarState.CAR_STATE_FAILSAFE,
-                           rejected_packets=17)),
-    ("low_battery", Telemetry(seq=65535, t_ms=4294967295, speed_cms=15,
-                              battery_mv=10500, rssi_dbm=-80, temp_c=55,
-                              state=CarState.CAR_STATE_LOW_BATTERY)),
+    (
+        "stopped",
+        Telemetry(battery_mv=12600, rssi_dbm=-45, temp_c=24, state=CarState.CAR_STATE_READY),
+    ),
+    (
+        "driving",
+        Telemetry(
+            seq=120,
+            t_ms=12000,
+            speed_cms=350,
+            battery_mv=11800,
+            rssi_dbm=-67,
+            temp_c=38,
+            state=CarState.CAR_STATE_DRIVING,
+        ),
+    ),
+    (
+        "failsafe",
+        Telemetry(
+            seq=999,
+            t_ms=99999,
+            battery_mv=11200,
+            rssi_dbm=-90,
+            temp_c=41,
+            state=CarState.CAR_STATE_FAILSAFE,
+            rejected_packets=17,
+        ),
+    ),
+    (
+        "low_battery",
+        Telemetry(
+            seq=65535,
+            t_ms=4294967295,
+            speed_cms=15,
+            battery_mv=10500,
+            rssi_dbm=-80,
+            temp_c=55,
+            state=CarState.CAR_STATE_LOW_BATTERY,
+        ),
+    ),
 ]
 
 
@@ -222,30 +264,41 @@ def generate_vectors() -> dict[str, Any]:
     for name, command in CONTROL_CASES:
         raw = encode_control(command)
         assert decode_control(raw) == command, name
-        control.append({
-            "name": name,
-            "fields": {
-                "seq": command.seq, "t_ms": command.t_ms, "steering": command.steering,
-                "throttle": command.throttle, "flags": command.flags,
-            },
-            "hex": raw.hex(),
-            "payload_size": len(raw) - HEADER_SIZE - CRC_SIZE,
-        })
+        control.append(
+            {
+                "name": name,
+                "fields": {
+                    "seq": command.seq,
+                    "t_ms": command.t_ms,
+                    "steering": command.steering,
+                    "throttle": command.throttle,
+                    "flags": command.flags,
+                },
+                "hex": raw.hex(),
+                "payload_size": len(raw) - HEADER_SIZE - CRC_SIZE,
+            }
+        )
 
     for name, telem in TELEMETRY_CASES:
         raw = encode_telemetry(telem)
         assert decode_telemetry(raw) == telem, name
-        telemetry.append({
-            "name": name,
-            "fields": {
-                "seq": telem.seq, "t_ms": telem.t_ms, "speed_cms": telem.speed_cms,
-                "battery_mv": telem.battery_mv, "rssi_dbm": telem.rssi_dbm,
-                "temp_c": telem.temp_c, "state": int(telem.state),
-                "rejected_packets": telem.rejected_packets,
-            },
-            "hex": raw.hex(),
-            "payload_size": len(raw) - HEADER_SIZE - CRC_SIZE,
-        })
+        telemetry.append(
+            {
+                "name": name,
+                "fields": {
+                    "seq": telem.seq,
+                    "t_ms": telem.t_ms,
+                    "speed_cms": telem.speed_cms,
+                    "battery_mv": telem.battery_mv,
+                    "rssi_dbm": telem.rssi_dbm,
+                    "temp_c": telem.temp_c,
+                    "state": int(telem.state),
+                    "rejected_packets": telem.rejected_packets,
+                },
+                "hex": raw.hex(),
+                "payload_size": len(raw) - HEADER_SIZE - CRC_SIZE,
+            }
+        )
 
     return {
         "protocol_version": VERSION,
@@ -308,7 +361,11 @@ if __name__ == "__main__":
         json.dump(vectors, handle, indent=2)
     _self_check()
     sizes = [v["payload_size"] for v in vectors["control"]]
-    print(f"OK - {len(vectors['control'])} control vectors, "
-          f"{len(vectors['telemetry'])} telemetry vectors")
-    print(f"control payload: {min(sizes)} to {max(sizes)} bytes, "
-          f"envelope adds {HEADER_SIZE + CRC_SIZE}")
+    print(
+        f"OK - {len(vectors['control'])} control vectors, "
+        f"{len(vectors['telemetry'])} telemetry vectors"
+    )
+    print(
+        f"control payload: {min(sizes)} to {max(sizes)} bytes, "
+        f"envelope adds {HEADER_SIZE + CRC_SIZE}"
+    )

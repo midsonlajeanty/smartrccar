@@ -8,8 +8,9 @@ PY := uv run
 GATEWAY := cd gateway && ./gradlew
 CONTROLLER := cd controller && ./gradlew
 
-.PHONY: help setup proto contract daemon gateway controller \
-        check test test-gateway test-controller typecheck clean
+.PHONY: help setup proto contract daemon pilot gateway controller \
+        check selftest layers lint format test test-gateway test-controller \
+        typecheck clean
 
 help: ## List the available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -28,10 +29,13 @@ proto: ## Generate the Python message classes from contract/rc.proto
 # --- run ------------------------------------------------------------------
 
 contract: proto ## Check the envelope and rewrite contract/vectors.json
-	@$(PY) python contract/protocol_ref.py
+	@$(PY) python contract/protocol.py
 
 daemon: proto ## Run the car software, simulated driver, no hardware needed
 	@RC_DRIVER=$${RC_DRIVER:-sim} $(PY) python -m daemon
+
+pilot: ## Drive the car from the keyboard, same protocol as the application
+	@$(PY) python tools/pilot.py
 
 gateway: ## Run the pairing server on port 8080
 	@$(GATEWAY) bootRun
@@ -41,7 +45,21 @@ controller: ## Build and install the driver application on a plugged device
 
 # --- checks ---------------------------------------------------------------
 
-check: contract typecheck test ## Everything that must pass before handing back
+check: contract lint typecheck selftest test ## Everything that must pass before handing back
+
+selftest: layers ## Check the safety rules with a fake clock, no hardware
+	@$(PY) python tools/selftest.py
+
+layers: ## Fail if daemon/domain imports anything from the outside world
+	@$(PY) python tools/check_layers.py
+
+lint: ## Check formatting and lint rules
+	@$(PY) ruff format --check .
+	@$(PY) ruff check .
+
+format: ## Reformat the Python code
+	@$(PY) ruff format .
+	@$(PY) ruff check --fix .
 
 test: test-gateway test-controller ## Run the test suites of both Kotlin projects
 

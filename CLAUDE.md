@@ -10,7 +10,7 @@ Projet étudiant, trois personnes, soutenance à la fin.
 ```
 contract/     format des messages, commun aux trois — SOURCE DE VÉRITÉ
   rc.proto            LA définition des messages, rien ne se réécrit à la main
-  protocol_ref.py     enveloppe, bornes, implémentation de référence
+  protocol.py     enveloppe, bornes, implémentation de référence
   vectors.json        messages encodés servant de test aux trois langages
   CONTRAT.md          la spécification écrite
 daemon/       Python 3.11 + uv, tourne sur le Raspberry Pi dans la voiture
@@ -132,15 +132,15 @@ Voir `docs/DT-003-protobuf.md`.
 
 ## Vérifications avant de rendre la main
 
+Tout passe par le `Makefile` à la racine ; `make` seul liste les cibles.
+
 ```bash
-python contract/protocol_ref.py              # protocole + vecteurs
-cd daemon && uv run python -m daemon         # la voiture, mode simulé
-uv run python tools/selftest.py              # règles de sécurité
-cd gateway && ./gradlew test                 # serveur
-cd controller && ./gradlew testDebugUnitTest # règles du pilote, sans émulateur
-uv run python tools/devstack.py              # banc d'essai complet
-uv run mypy --strict daemon contract        # typage Python
-uv run python tools/check_layers.py         # le cœur n'importe rien du dehors
+make contract     # protocole + vecteurs
+make daemon       # la voiture, mode simulé
+make selftest     # règles de sécurité, et le cœur n'importe rien du dehors
+make test         # gateway + controller
+make typecheck    # mypy --strict daemon contract
+make check        # tout ce qui précède
 ```
 
 Si une de ces commandes échoue, le dire clairement plutôt que de continuer.
