@@ -1,0 +1,61 @@
+// Smart RC Car - message contract.
+//
+// This file is the single source of truth for message shapes. Kotlin classes
+// are generated from it by Square Wire (gateway/ and controller/), Python
+// classes by protoc (daemon/). Nothing is hand-written from this schema.
+//
+// Messages travel inside the framing envelope described in CONTRAT.md:
+//   [version:1][type:1][length:2][protobuf payload][crc16:2]
+//
+// EXTENDING
+//   Field numbers are permanent. Never reuse or renumber one. To remove a
+//   field, mark it `reserved`. New fields are appended with the next free
+//   number and must be safe when absent, because an older peer will not send
+//   them.
+
+syntax = "proto3";
+
+package smartrccar.v1;
+
+option java_package = "mbds.smartrccar.contract";
+option java_multiple_files = true;
+
+// Bit positions used in ControlCommand.flags.
+enum ControlFlag {
+  CONTROL_FLAG_UNSPECIFIED = 0;
+  CONTROL_FLAG_HEADLIGHTS = 1;
+  CONTROL_FLAG_HORN = 2;
+  CONTROL_FLAG_ESTOP = 4;
+}
+
+enum CarState {
+  CAR_STATE_READY = 0;
+  CAR_STATE_DRIVING = 1;
+  CAR_STATE_FAILSAFE = 2;
+  CAR_STATE_LOW_BATTERY = 3;
+  CAR_STATE_ERROR = 4;
+}
+
+// Phone -> car, 30 times per second.
+//
+// Every field defaults to a safe value: an empty payload decodes to a
+// centred, stopped command. That is deliberate.
+message ControlCommand {
+  uint32 seq = 1;        // wraps at 65535
+  uint32 t_ms = 2;       // ms since session start
+  sint32 steering = 3;   // -100 (left) .. +100 (right)
+  sint32 throttle = 4;   // -100 (reverse) .. +100 (forward)
+  uint32 flags = 5;      // bitmask of ControlFlag values
+}
+
+// Car -> phone, 10 times per second.
+message Telemetry {
+  uint32 seq = 1;
+  uint32 t_ms = 2;
+  uint32 speed_cms = 3;         // cm/s
+  uint32 battery_mv = 4;        // millivolts
+  sint32 rssi_dbm = 5;          // negative, e.g. -67
+  sint32 temp_c = 6;            // degrees Celsius
+  CarState state = 7;
+  uint32 rejected_packets = 8;  // running count of dropped control packets
+}

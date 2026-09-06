@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# Generated code. Never edited by hand, never committed.
+# Python classes come from tools/generate_proto.sh, Kotlin ones from Wire.
+# ---------------------------------------------------------------------------
+contract/rc_pb2.py
+contract/rc_pb2.pyi
+**/generated/
+
+# --- Python / uv ----------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+wheels/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# --- Gradle / JVM ---------------------------------------------------------
+.gradle/
+**/build/
+*.class
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+*.log
+*.hprof
+
+# --- Android --------------------------------------------------------------
+local.properties
+*.apk
+*.aab
+*.aar
+*.dex
+captures/
+.cxx/
+output.json
+
+# --- IDE ------------------------------------------------------------------
+.idea/
+*.iml
+gateway.iml
+*.iws
+*.ipr
+.vscode/
+.fleet/
+.kotlin/
+
+# --- Notes de travail, gardees hors du depot ------------------------------
+docs/
+
+# --- OS -------------------------------------------------------------------
+.DS_Store
+Thumbs.db

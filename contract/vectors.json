@@ -1,0 +1,131 @@
+{
+  "protocol_version": 1,
+  "schema": "rc.proto",
+  "envelope": "[version:1][type:1][length:2][protobuf payload][crc16:2]",
+  "crc": "CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF)",
+  "how_to_use": "Decode every hex and compare to fields: that check is binding. Then re-encode and check the round trip. Byte equality with hex is expected but NOT binding: protobuf does not guarantee that two implementations emit identical bytes for the same message.",
+  "control": [
+    {
+      "name": "neutral",
+      "fields": {
+        "seq": 0,
+        "t_ms": 0,
+        "steering": 0,
+        "throttle": 0,
+        "flags": 0
+      },
+      "hex": "01010000c544",
+      "payload_size": 0
+    },
+    {
+      "name": "full_throttle_right",
+      "fields": {
+        "seq": 1,
+        "t_ms": 1000,
+        "steering": 100,
+        "throttle": 100,
+        "flags": 0
+      },
+      "hex": "0101000b080110e80718c80120c8013506",
+      "payload_size": 11
+    },
+    {
+      "name": "reverse_left",
+      "fields": {
+        "seq": 2,
+        "t_ms": 2500,
+        "steering": -100,
+        "throttle": -100,
+        "flags": 0
+      },
+      "hex": "0101000b080210c41318c70120c7016d6c",
+      "payload_size": 11
+    },
+    {
+      "name": "headlights_and_horn",
+      "fields": {
+        "seq": 300,
+        "t_ms": 60000,
+        "steering": 25,
+        "throttle": 40,
+        "flags": 3
+      },
+      "hex": "0101000d08ac0210e0d403183220502803d01d",
+      "payload_size": 13
+    },
+    {
+      "name": "emergency_stop",
+      "fields": {
+        "seq": 65535,
+        "t_ms": 4294967295,
+        "steering": 0,
+        "throttle": 0,
+        "flags": 4
+      },
+      "hex": "0101000c08ffff0310ffffffff0f2804be4a",
+      "payload_size": 12
+    }
+  ],
+  "telemetry": [
+    {
+      "name": "stopped",
+      "fields": {
+        "seq": 0,
+        "t_ms": 0,
+        "speed_cms": 0,
+        "battery_mv": 12600,
+        "rssi_dbm": -45,
+        "temp_c": 24,
+        "state": 0,
+        "rejected_packets": 0
+      },
+      "hex": "0102000720b862285930309187",
+      "payload_size": 7
+    },
+    {
+      "name": "driving",
+      "fields": {
+        "seq": 120,
+        "t_ms": 12000,
+        "speed_cms": 350,
+        "battery_mv": 11800,
+        "rssi_dbm": -67,
+        "temp_c": 38,
+        "state": 1,
+        "rejected_packets": 0
+      },
+      "hex": "01020012087810e05d18de0220985c288501304c38016a7d",
+      "payload_size": 18
+    },
+    {
+      "name": "failsafe",
+      "fields": {
+        "seq": 999,
+        "t_ms": 99999,
+        "speed_cms": 0,
+        "battery_mv": 11200,
+        "rssi_dbm": -90,
+        "temp_c": 41,
+        "state": 2,
+        "rejected_packets": 17
+      },
+      "hex": "0102001308e707109f8d0620c05728b301305238024011cfc3",
+      "payload_size": 19
+    },
+    {
+      "name": "low_battery",
+      "fields": {
+        "seq": 65535,
+        "t_ms": 4294967295,
+        "speed_cms": 15,
+        "battery_mv": 10500,
+        "rssi_dbm": -80,
+        "temp_c": 55,
+        "state": 3,
+        "rejected_packets": 0
+      },
+      "hex": "0102001608ffff0310ffffffff0f180f208452289f01306e38037dfa",
+      "payload_size": 22
+    }
+  ]
+}
