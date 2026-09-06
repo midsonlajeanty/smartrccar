@@ -6,13 +6,6 @@ resolution-markers = [
     "python_full_version < '3.15'",
 ]
 
-[manifest]
-members = [
-    "contract",
-    "daemon",
-    "smartrccar",
-]
-
 [[package]]
 name = "ast-serialize"
 version = "0.9.0"
@@ -76,28 +69,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/fd/eb/839598a22a1f9af56d39e188451cad93dbcb0ce6539a45ac18fb8bf123fa/ast_serialize-0.9.0-cp39-abi3-win_amd64.whl", hash = "sha256:161914666a21d48b681982146ac0fa4086ef099d91c637cf595387f5f06aa099", size = 1156055, upload-time = "2026-09-02T15:50:42.05Z" },
     { url = "https://files.pythonhosted.org/packages/0d/45/c7cd8d36d3b506bbd02db5066fae3340284781168f0d08dac25deef5f69d/ast_serialize-0.9.0-cp39-abi3-win_arm64.whl", hash = "sha256:74473258a5c55855d5306c864a5c799fbff03a0f0ea1197346b2b5cc5b4ea48a", size = 1128237, upload-time = "2026-09-02T15:50:43.496Z" },
 ]
-
-[[package]]
-name = "contract"
-version = "0.1.0"
-source = { editable = "contract" }
-dependencies = [
-    { name = "protobuf" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "protobuf", specifier = ">=6.33.0" }]
-
-[[package]]
-name = "daemon"
-version = "0.1.0"
-source = { editable = "daemon" }
-dependencies = [
-    { name = "contract" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "contract", editable = "contract" }]
 
 [[package]]
 name = "grpcio"
@@ -342,10 +313,9 @@ wheels = [
 [[package]]
 name = "smartrccar"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
-    { name = "contract" },
-    { name = "daemon" },
+    { name = "protobuf" },
 ]
 
 [package.dev-dependencies]
@@ -356,10 +326,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "contract", editable = "contract" },
-    { name = "daemon", editable = "daemon" },
-]
+requires-dist = [{ name = "protobuf", specifier = ">=6.33.0" }]
 
 [package.metadata.requires-dev]
 dev = [

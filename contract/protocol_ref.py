@@ -8,10 +8,10 @@ cannot express.
     [version:1][type:1][length:2][protobuf payload][crc16:2]
 
 Regenerate the Python classes after any change to rc.proto:
-    python -m grpc_tools.protoc -I. --python_out=. --pyi_out=. rc.proto
+    make proto
 
-Run:   PYTHONPATH=. python protocol_ref.py    -> rewrites vectors.json
-Check: PYTHONPATH=. mypy --strict protocol_ref.py
+Run:   make contract      -> rewrites vectors.json
+Check: make typecheck
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from typing import Any, Final
 
 from google.protobuf.message import DecodeError
 
-from rc_pb2 import CarState, ControlCommand, Telemetry
+from contract.rc_pb2 import CarState, ControlCommand, Telemetry
 
 VERSION: Final = 1
 HEADER_SIZE: Final = 4

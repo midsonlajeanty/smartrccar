@@ -1,25 +1,28 @@
-# Root of the uv workspace. It builds nothing: it exists so that the whole
-# repository shares one virtual environment, which is what editors resolve.
+# One Python project for the whole repository: contract/ and daemon/ are
+# packages sitting where they are, with no src/ level and no repeated name.
 
 [project]
 name = "smartrccar"
 version = "0.1.0"
-description = "Smart RC Car - development workspace"
+description = "Smart RC Car - message contract and on-board daemon"
+readme = "README.md"
+authors = [
+    { name = "Louis Midson LAJEANTY", email = "louismidsonlajeanty@gmail.com" }
+]
 requires-python = ">=3.13"
 dependencies = [
-    "contract",
-    "daemon",
+    "protobuf>=6.33.0",
 ]
 
-[tool.uv]
-package = false
+[project.scripts]
+daemon = "daemon:main"
 
-[tool.uv.workspace]
-members = ["contract", "daemon"]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.uv.sources]
-contract = { workspace = true }
-daemon = { workspace = true }
+[tool.hatch.build.targets.wheel]
+packages = ["contract", "daemon"]
 
 [dependency-groups]
 dev = [

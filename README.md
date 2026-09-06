@@ -18,11 +18,13 @@ Projet étudiant MBDS, trois personnes.
 - **`controller/`** — l'application du pilote, Android natif, Kotlin + Compose.
 - **`tools/`** — banc d'essai, rejeu, tests de sécurité.
 
-Le Python du projet forme un seul atelier uv : le `pyproject.toml` racine
-déclare `contract/` et `daemon/` comme membres, et `make setup` crée un unique
-`.venv` à la racine. `contract` y est installé en mode éditable, donc
-`protocol_ref` et le `rc_pb2` généré se résolvent partout, y compris dans
-l'éditeur. Il suffit de lui désigner `.venv/bin/python` comme interpréteur.
+Le Python du projet tient dans un seul `pyproject.toml`, à la racine.
+`contract/` et `daemon/` sont deux paquets posés là où ils sont : pas de
+niveau `src/`, pas de dossier qui répète le nom du projet. `make setup` crée
+un unique `.venv` à la racine et installe le tout en mode éditable, donc
+`contract.protocol_ref`, le `rc_pb2` généré et `daemon` se résolvent partout,
+y compris dans l'éditeur. Il suffit de lui désigner `.venv/bin/python` comme
+interpréteur.
 
 ## Le code généré
 

@@ -52,7 +52,7 @@ test-controller: ## Run the driver tests on the JVM, without an emulator
 	@$(CONTROLLER) testDebugUnitTest
 
 typecheck: proto ## Run mypy --strict on the daemon and the contract
-	@$(PY) mypy --strict daemon/src contract
+	@$(PY) mypy --strict daemon contract
 
 # --- housekeeping ---------------------------------------------------------
 
