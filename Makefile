@@ -8,7 +8,7 @@ PY := uv run
 GATEWAY := cd gateway && ./gradlew
 CONTROLLER := cd controller && ./gradlew
 
-.PHONY: help setup proto contract daemon pilot gateway controller \
+.PHONY: help setup proto contract daemon pilot devstack replay gateway controller \
         check selftest layers lint format test test-gateway test-controller \
         typecheck clean
 
@@ -36,6 +36,12 @@ daemon: proto ## Run the car software, simulated driver, no hardware needed
 
 pilot: ## Drive the car from the keyboard, same protocol as the application
 	@$(PY) python tools/pilot.py
+
+devstack: proto ## Car, pairing server and web console, in one command
+	@$(PY) python tools/devstack.py $(ARGS)
+
+replay: ## Replay a recorded session: make replay ARGS="session.jsonl --speed 4"
+	@$(PY) python tools/replay.py $(ARGS)
 
 gateway: ## Run the pairing server on port 8080
 	@$(GATEWAY) bootRun
@@ -69,8 +75,8 @@ test-gateway: ## Run the pairing server tests
 test-controller: ## Run the driver tests on the JVM, without an emulator
 	@$(CONTROLLER) testDebugUnitTest
 
-typecheck: proto ## Run mypy --strict on the daemon and the contract
-	@$(PY) mypy --strict daemon contract
+typecheck: proto ## Run mypy --strict on the daemon, the contract and the tools
+	@$(PY) mypy --strict daemon contract tools
 
 # --- housekeeping ---------------------------------------------------------
 

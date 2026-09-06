@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from contract.protocol import ControlFlags, MessageType, encode_control, frame
 from contract.rc_pb2 import ControlCommand
@@ -22,6 +24,7 @@ from daemon.domain.safety import (
     steering_limit,
 )
 from daemon.domain.state import CarState, DriverCommand, VehicleReading
+from tools.record import Recorder, Way, read
 
 FULL_BATTERY = VehicleReading(speed_cms=0, battery_mv=12600, temp_c=24, rssi_dbm=-50)
 
@@ -220,6 +223,28 @@ def test_telemetry_round_trips() -> None:
     check(telemetry.battery_mv == 12600, "the battery is published")
 
 
+# --------------------------------------------------------------------------
+# Recording and replay
+# --------------------------------------------------------------------------
+
+
+def test_a_recording_round_trips() -> None:
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "session.jsonl"
+        control = encode_control(ControlCommand(seq=1, throttle=40))
+        telemetry = DriveController(session_start_ms=0).telemetry(100, FULL_BATTERY)
+        with Recorder(path) as recorder:
+            recorder.write(Way.CONTROL, control)
+            recorder.write(Way.TELEMETRY, telemetry)
+
+        packets = read(path)
+        check(len(packets) == 2, "both packets must come back")
+        check(packets[0][1] is Way.CONTROL, "the direction is kept")
+        check(packets[0][2] == control, "the bytes are kept, byte for byte")
+        check(packets[1][2] == telemetry, "telemetry too")
+        check(packets[0][0] <= packets[1][0], "timestamps do not go backwards")
+
+
 TESTS: list[Callable[[], None]] = [
     test_fresh_command_is_applied,
     test_throttle_decays_between_150_and_300_ms,
@@ -235,6 +260,7 @@ TESTS: list[Callable[[], None]] = [
     test_wrong_type_is_dropped,
     test_end_to_end_losing_the_driver_puts_the_car_in_safety,
     test_telemetry_round_trips,
+    test_a_recording_round_trips,
 ]
 
 

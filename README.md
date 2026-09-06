@@ -50,9 +50,22 @@ make gateway      # le serveur d'appairage, sur le port 8080
 make controller   # l'application du pilote, sur un appareil branché
 ```
 
-Pour conduire : `make daemon` d'un côté, `make pilot` de l'autre. Flèches ou
-ZQSD pour rouler, espace pour l'arrêt d'urgence, `n` pour revenir au neutre.
-Couper le pilote fait passer la voiture en sécurité au bout de 300 ms.
+Le plus simple pour travailler est le banc d'essai :
+
+```bash
+make devstack                             # voiture + serveur + console web
+make devstack ARGS="--record s.jsonl"     # en enregistrant la session
+make replay ARGS="s.jsonl --speed 4"      # rejouer, quatre fois plus vite
+```
+
+`make devstack` ouvre `http://localhost:8000` : télémétrie complète, état,
+paquets par seconde dans les deux sens, rejets, latence, et conduite au
+clavier. Flèches ou ZQSD pour rouler, espace pour l'arrêt d'urgence, `n` pour
+revenir au neutre. Couper les commandes fait passer la voiture en sécurité au
+bout de 300 ms.
+
+`make daemon` d'un côté et `make pilot` de l'autre font la même chose dans
+deux terminaux, sans navigateur.
 
 ## Vérifications
 
