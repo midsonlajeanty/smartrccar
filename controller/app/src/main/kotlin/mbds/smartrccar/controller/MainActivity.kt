@@ -78,6 +78,7 @@ private fun ControllerApp() {
     val target = endpoint
     if (target == null) {
         val state by pairing.state.collectAsState()
+        LaunchedEffect(Unit) { pairing.startCountdown() }
         PairingScreen(
             state = state,
             actions = PairingActions(

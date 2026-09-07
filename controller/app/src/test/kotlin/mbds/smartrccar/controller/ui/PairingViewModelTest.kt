@@ -69,6 +69,42 @@ class PairingViewModelTest {
     }
 
     @Test
+    fun `the code counts down and clears itself when it expires`() = runTest(dispatcher) {
+        val model = viewModel()
+        "419".forEach(model::digit)
+        model.startCountdown()
+
+        try {
+            testScheduler.advanceTimeBy(1_100)
+            assertEquals(59, assertIs<PairingUiState.Entering>(model.state.value).secondsLeft)
+            assertEquals("419", assertIs<PairingUiState.Entering>(model.state.value).code)
+
+            // 59 more ticks: the last one finds one second left and starts over.
+            testScheduler.advanceTimeBy(59_000)
+            val restarted = assertIs<PairingUiState.Entering>(model.state.value)
+            assertEquals("", restarted.code, "a stale half typed code is worse than none")
+            assertEquals(PairingUiState.CODE_LIFETIME_S, restarted.secondsLeft)
+        } finally {
+            model.stopCountdown()
+        }
+    }
+
+    @Test
+    fun `the countdown leaves the other screens alone`() = runTest(dispatcher) {
+        answer = PairingOutcome.Refused(PairingRefusal.EXPIRED_CODE)
+        val model = viewModel()
+        "419207".forEach(model::digit)
+        model.startCountdown()
+        model.confirm()
+        try {
+            testScheduler.advanceTimeBy(5_000)
+            assertIs<PairingUiState.Refused>(model.state.value)
+        } finally {
+            model.stopCountdown()
+        }
+    }
+
+    @Test
     fun `a refused code and an unreachable car are two different screens`() = runTest(dispatcher) {
         answer = PairingOutcome.Refused(PairingRefusal.EXPIRED_CODE)
         val expired = viewModel()

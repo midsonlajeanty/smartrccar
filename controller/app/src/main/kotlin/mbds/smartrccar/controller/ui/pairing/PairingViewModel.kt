@@ -8,6 +8,9 @@ import javax.inject.Named
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mbds.smartrccar.controller.ports.CarEndpoint
 import mbds.smartrccar.controller.ports.PairingApi
@@ -37,6 +40,35 @@ class PairingViewModel @Inject constructor(
     val endpoint: StateFlow<CarEndpoint?> = paired.asStateFlow()
 
     private var attempt = 1
+    private var countdown: Job? = null
+
+    /**
+     * Counts the code down to zero, then clears what was typed.
+     *
+     * Keeping half a stale code on screen would be worse than an empty field:
+     * the driver would send it, be refused, and blame themselves. It is
+     * started by the screen rather than by the constructor, so nothing ticks
+     * while nobody is looking.
+     */
+    fun startCountdown() {
+        if (countdown?.isActive == true) return
+        countdown = viewModelScope.launch {
+            while (isActive) {
+                delay(1000)
+                val entering = screen.value as? PairingUiState.Entering ?: continue
+                screen.value = if (entering.secondsLeft <= 1) {
+                    PairingUiState.Entering()
+                } else {
+                    entering.copy(secondsLeft = entering.secondsLeft - 1)
+                }
+            }
+        }
+    }
+
+    fun stopCountdown() {
+        countdown?.cancel()
+        countdown = null
+    }
 
     fun digit(digit: Char) {
         val entering = screen.value as? PairingUiState.Entering ?: return
@@ -46,6 +78,7 @@ class PairingViewModel @Inject constructor(
 
     fun clear() {
         screen.value = PairingUiState.Entering()
+        startCountdown()
     }
 
     fun confirm() {

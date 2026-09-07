@@ -5,7 +5,7 @@ sealed interface PairingUiState {
     /** Typing the six digits shown on the car. */
     data class Entering(
         val code: String = "",
-        val secondsLeft: Int = 60,
+        val secondsLeft: Int = CODE_LIFETIME_S,
     ) : PairingUiState {
         val complete: Boolean get() = code.length == CODE_LENGTH
     }
@@ -33,5 +33,8 @@ sealed interface PairingUiState {
 
     companion object {
         const val CODE_LENGTH = 6
+
+        /** The car shows a new code every minute, so the old one is stale. */
+        const val CODE_LIFETIME_S = 60
     }
 }
