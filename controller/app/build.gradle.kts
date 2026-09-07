@@ -27,6 +27,11 @@ android {
         val gatewayUrl = project.findProperty("rc.gatewayUrl") ?: "http://10.0.2.2:8080"
         
         buildConfigField("String", "GATEWAY_URL", "\"$gatewayUrl\"")
+
+        // webrtc or mjpeg. WebRTC falls back on its own after five seconds;
+        // this only says which one to try first.
+        val videoPath = project.findProperty("rc.video") ?: "webrtc"
+        buildConfigField("String", "VIDEO_PATH", "\"$videoPath\"")
     }
 
     buildTypes {
@@ -64,6 +69,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.webrtc)
+    implementation(libs.okhttp)
     ksp(libs.hilt.compiler)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)

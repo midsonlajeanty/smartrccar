@@ -102,7 +102,14 @@ exactement les trois pannes qu'on veut voir d'un coup d'œil.
 open http://localhost:8081/stream     # dans un navigateur, sans l'application
 ```
 
-Réglages : `RC_VIDEO_PORT` (zéro coupe la vidéo), `RC_VIDEO_FPS`.
+Le chemin principal est **WebRTC** : la négociation passe par le WebSocket du
+serveur, puis l'image va directement de la voiture au téléphone. Si aucune
+image n'arrive en 5 secondes, l'application bascule seule sur MJPEG, sans
+rien demander au pilote.
+
+Réglages côté voiture : `RC_VIDEO_PORT` (zéro coupe la vidéo), `RC_VIDEO_FPS`,
+`RC_SIGNALING_URL` (vide désactive WebRTC et ne laisse que le repli). Côté
+application, `-Prc.video=mjpeg` à l'installation force le repli d'emblée.
 
 ## Piloter depuis un vrai téléphone
 

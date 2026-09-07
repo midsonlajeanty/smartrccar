@@ -19,6 +19,9 @@ import mbds.smartrccar.controller.ports.PairingRefusal
 
 private const val MAX_ATTEMPTS = 3
 
+/** What pairing hands over: where the car is, and which session it opened. */
+data class PairedCar(val sessionId: String, val endpoint: CarEndpoint)
+
 /**
  * The pairing state machine.
  *
@@ -36,8 +39,8 @@ class PairingViewModel @Inject constructor(
     private val screen = MutableStateFlow<PairingUiState>(PairingUiState.Entering())
     val state: StateFlow<PairingUiState> = screen.asStateFlow()
 
-    private val paired = MutableStateFlow<CarEndpoint?>(null)
-    val endpoint: StateFlow<CarEndpoint?> = paired.asStateFlow()
+    private val paired = MutableStateFlow<PairedCar?>(null)
+    val car: StateFlow<PairedCar?> = paired.asStateFlow()
 
     private var attempt = 1
     private var countdown: Job? = null
@@ -96,7 +99,8 @@ class PairingViewModel @Inject constructor(
         screen.value = PairingUiState.Checking(code = code, attempt = attempt)
         viewModelScope.launch {
             when (val outcome = api.pair(code, driverId)) {
-                is PairingOutcome.Paired -> paired.value = outcome.endpoint
+                is PairingOutcome.Paired ->
+                    paired.value = PairedCar(outcome.sessionId, outcome.endpoint)
 
                 is PairingOutcome.Refused -> screen.value = when (outcome.reason) {
                     PairingRefusal.SERVER_UNREACHABLE, PairingRefusal.CAR_OFFLINE ->

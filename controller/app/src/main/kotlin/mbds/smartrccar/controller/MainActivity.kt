@@ -20,10 +20,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import mbds.smartrccar.controller.adapters.input.GamepadInputSource
-import mbds.smartrccar.controller.adapters.video.MjpegVideo
 import mbds.smartrccar.controller.ui.driving.DrivingActions
 import mbds.smartrccar.controller.ui.driving.DrivingScreen
 import mbds.smartrccar.controller.ui.driving.DrivingViewModel
+import mbds.smartrccar.controller.ui.driving.VideoPane
 import mbds.smartrccar.controller.ui.pairing.PairingActions
 import mbds.smartrccar.controller.ui.pairing.PairingScreen
 import mbds.smartrccar.controller.ui.pairing.PairingViewModel
@@ -76,9 +76,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ControllerApp() {
     val pairing: PairingViewModel = hiltViewModel()
-    val endpoint by pairing.endpoint.collectAsState()
+    val paired by pairing.car.collectAsState()
 
-    val target = endpoint
+    val target = paired
     if (target == null) {
         val state by pairing.state.collectAsState()
         LaunchedEffect(Unit) { pairing.startCountdown() }
@@ -97,12 +97,18 @@ private fun ControllerApp() {
     }
 
     val driving: DrivingViewModel = hiltViewModel()
-    LaunchedEffect(target) { driving.drive(target) }
+    LaunchedEffect(target) { driving.drive(target.endpoint) }
     val state by driving.state.collectAsState()
 
     DrivingScreen(
         state = state,
-        video = { MjpegVideo(endpoint = target, modifier = Modifier.fillMaxSize()) },
+        video = {
+            VideoPane(
+                endpoint = target.endpoint,
+                sessionId = target.sessionId,
+                modifier = Modifier.fillMaxSize(),
+            )
+        },
         actions = DrivingActions(
             onSteering = driving::steer,
             onThrottle = driving::accelerate,

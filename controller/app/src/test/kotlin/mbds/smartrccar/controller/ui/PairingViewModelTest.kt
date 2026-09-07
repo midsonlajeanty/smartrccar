@@ -65,7 +65,8 @@ class PairingViewModelTest {
         model.confirm()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(CarEndpoint("10.0.0.5", 9000, 9001), model.endpoint.value)
+        assertEquals(CarEndpoint("10.0.0.5", 9000, 9001), model.car.value?.endpoint)
+        assertEquals("session-1", model.car.value?.sessionId)
     }
 
     @Test
@@ -119,6 +120,6 @@ class PairingViewModelTest {
         offline.confirm()
         testScheduler.advanceUntilIdle()
         assertIs<PairingUiState.Offline>(offline.state.value)
-        assertNull(offline.endpoint.value)
+        assertNull(offline.car.value)
     }
 }
