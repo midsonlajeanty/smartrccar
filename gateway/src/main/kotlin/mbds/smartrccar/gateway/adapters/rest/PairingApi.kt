@@ -46,7 +46,12 @@ class PairingApi(private val pairing: Pairing) {
         val car = pairing.heartbeat(CarId(request.carId))
             ?: return notFound("unknown car", "this car is not registered")
         return ResponseEntity.ok(
-            HeartbeatResponse(car.id.value, car.status.name, car.lastSeenAt)
+            HeartbeatResponse(
+                carId = car.id.value,
+                status = car.status.name,
+                lastSeenAt = car.lastSeenAt,
+                sessionId = pairing.activeSessionOf(car.id)?.id?.value,
+            )
         )
     }
 

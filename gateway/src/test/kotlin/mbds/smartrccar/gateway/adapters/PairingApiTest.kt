@@ -96,6 +96,24 @@ class PairingApiTest {
     }
 
     @Test
+    fun `the heartbeat tells the car which session to join`() {
+        val code = register("car-rest-5")
+
+        fun heartbeat() = mvc.perform(
+            post("/api/v1/cars/heartbeat")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"carId":"car-rest-5"}""")
+        )
+
+        heartbeat().andExpect(status().isOk).andExpect(jsonPath("$.sessionId").doesNotExist())
+
+        val paired = pair(code, "alice").andReturn().response.contentAsString
+        val sessionId = json.readTree(paired).get("sessionId").asText()
+
+        heartbeat().andExpect(jsonPath("$.sessionId").value(sessionId))
+    }
+
+    @Test
     fun `a heartbeat keeps a registered car online`() {
         register("car-rest-4")
 

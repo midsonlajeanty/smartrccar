@@ -193,6 +193,29 @@ Repli si WebRTC coince : **MJPEG sur HTTP**, la voiture expose
 lent et plus lourd, mais ça marche en une heure. Garder ce repli disponible
 jusqu'à la soutenance.
 
+### Les messages de négociation
+
+Ils passent en texte par le WebSocket `/ws/signaling?session={id}`. Le serveur
+les recopie d'un pair à l'autre **sans les lire**. Ce ne sont pas des messages
+protobuf : ils ne touchent ni le pilotage ni la télémétrie, et ils sont donc
+définis ici, en JSON.
+
+| `type` | Qui l'envoie | Champs |
+|---|---|---|
+| `offer` | le téléphone | `sdp` |
+| `answer` | la voiture | `sdp` |
+| `ice` | les deux | `candidate`, `sdpMid`, `sdpMLineIndex` |
+| `session-closed` | le serveur | `reason` |
+
+C'est le téléphone qui propose, parce que c'est lui qui sait quand le pilote
+regarde l'écran de pilotage. La voiture apprend l'identifiant de sa session
+dans la réponse à son battement de cœur : `sessionId`, nul tant que personne
+n'est appairé.
+
+**Bascule.** Si aucune image WebRTC n'arrive dans les 5 secondes, l'application
+passe au MJPEG sans rien demander au pilote. Une image en retard vaut mieux
+qu'une image absente.
+
 ## 9. Vérifier une implémentation
 
 `vectors.json` contient des messages encodés en hexadécimal avec les valeurs

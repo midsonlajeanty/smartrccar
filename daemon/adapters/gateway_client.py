@@ -18,6 +18,7 @@ import socket
 import threading
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 
 logger = logging.getLogger("rc.gateway")
@@ -51,9 +52,15 @@ def local_address() -> str:
 
 
 class GatewayClient:
-    def __init__(self, base_url: str, announcement: Announcement) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        announcement: Announcement,
+        on_session: Callable[[str], None] | None = None,
+    ) -> None:
         self._base = base_url.rstrip("/")
         self._car = announcement
+        self._on_session = on_session
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._complained = False
@@ -103,9 +110,16 @@ class GatewayClient:
         return True
 
     def _heartbeat(self) -> None:
-        if self._post("/cars/heartbeat", {"carId": self._car.car_id}) is None:
+        answer = self._post("/cars/heartbeat", {"carId": self._car.car_id})
+        if answer is None:
             return
         self._complained = False
+
+        # The heartbeat is how the car learns a driver took it, and therefore
+        # which signalling room to join for the video.
+        session = answer.get("sessionId")
+        if isinstance(session, str) and session and self._on_session is not None:
+            self._on_session(session)
 
     def _post(self, path: str, body: dict[str, object]) -> dict[str, object] | None:
         request = urllib.request.Request(

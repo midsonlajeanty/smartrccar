@@ -94,6 +94,9 @@ class Pairing(
 
     fun session(id: SessionId): Session? = sessions.byId(id)
 
+    /** The one session currently open on a car, if a driver took it. */
+    fun activeSessionOf(carId: CarId): Session? = sessions.activeForCar(carId)
+
     fun hangUp(id: SessionId): HangUpResult {
         val session = sessions.byId(id) ?: return HangUpResult.UnknownSession
         if (!session.isActive) return HangUpResult.Closed(session)

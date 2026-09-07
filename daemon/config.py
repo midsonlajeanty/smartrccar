@@ -45,6 +45,9 @@ class Config:
     video_port: int = 8081
     video_fps: int = 15
 
+    # Empty switches WebRTC off and leaves only the MJPEG fallback.
+    signaling_url: str = "ws://127.0.0.1:8080/ws/signaling"
+
     @classmethod
     def from_env(cls) -> Config:
         raw_driver = os.environ.get("RC_DRIVER", DriverKind.SIM.value)
@@ -67,4 +70,7 @@ class Config:
             heartbeat_period_s=_env_int("RC_HEARTBEAT_PERIOD_S", 5),
             video_port=_env_int("RC_VIDEO_PORT", 8081),
             video_fps=_env_int("RC_VIDEO_FPS", 15),
+            signaling_url=os.environ.get(
+                "RC_SIGNALING_URL", "ws://127.0.0.1:8080/ws/signaling"
+            ),
         )

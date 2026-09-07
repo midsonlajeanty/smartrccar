@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import signal
+from collections.abc import Callable
 from types import FrameType
 
 from daemon.adapters.gateway_client import Announcement, GatewayClient, local_address
@@ -13,6 +14,7 @@ from daemon.adapters.system_clock import SystemClock
 from daemon.adapters.test_pattern_video import TestPatternVideo
 from daemon.adapters.udp_command_source import UdpCommandSource
 from daemon.adapters.udp_telemetry_sink import UdpTelemetrySink
+from daemon.adapters.webrtc_video import WebRtcPublisher
 from daemon.config import Config, DriverKind
 from daemon.domain.controller import DriveController
 from daemon.ports import Clock, HardwareDriver, VideoSource
@@ -36,10 +38,13 @@ def build_video(kind: DriverKind) -> VideoSource:
     return CameraVideo()
 
 
-def build_gateway_client(config: Config) -> GatewayClient | None:
+def build_gateway_client(
+    config: Config, on_session: Callable[[str], None] | None
+) -> GatewayClient | None:
     if not config.gateway_url:
         return None
     return GatewayClient(
+        on_session=on_session,
         base_url=config.gateway_url,
         announcement=Announcement(
             car_id=config.car_id,
@@ -55,15 +60,18 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     sink = UdpTelemetrySink(config.telemetry_port)
     controller = DriveController(session_start_ms=clock.now_ms())
 
-    gateway = build_gateway_client(config)
-    if gateway is not None:
-        gateway.start(config.register_period_s, config.heartbeat_period_s)
-
     video = build_video(config.driver) if config.video_port else None
     stream = None
+    publisher = None
     if video is not None:
         stream = MjpegServer(config.bind_host, config.video_port, video, config.video_fps)
         stream.start()
+        if config.signaling_url:
+            publisher = WebRtcPublisher(config.signaling_url, video, config.video_fps)
+
+    gateway = build_gateway_client(config, publisher.join if publisher else None)
+    if gateway is not None:
+        gateway.start(config.register_period_s, config.heartbeat_period_s)
 
     loop_period_s = 1 / config.loop_hz
     telemetry_period_ms = 1000 // config.telemetry_hz
@@ -111,6 +119,8 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     finally:
         if gateway is not None:
             gateway.stop()
+        if publisher is not None:
+            publisher.stop()
         if stream is not None:
             stream.stop()
         if video is not None:

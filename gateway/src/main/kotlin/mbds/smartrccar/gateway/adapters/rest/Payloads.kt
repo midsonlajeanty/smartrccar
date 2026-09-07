@@ -23,7 +23,14 @@ data class RegisterResponse(
 
 data class HeartbeatRequest(val carId: String)
 
-data class HeartbeatResponse(val carId: String, val status: String, val lastSeenAt: Instant)
+data class HeartbeatResponse(
+    val carId: String,
+    val status: String,
+    val lastSeenAt: Instant,
+    /** The session a driver opened on this car, so the car can join the video
+     *  negotiation. Null while nobody is paired with it. */
+    val sessionId: String?,
+)
 
 data class PairRequest(val code: String, val driverId: String)
 
