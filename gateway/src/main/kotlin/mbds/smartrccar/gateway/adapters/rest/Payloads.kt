@@ -3,7 +3,7 @@ package mbds.smartrccar.gateway.adapters.rest
 import java.time.Instant
 
 /**
- * What travels over HTTP. These are separate from the domain types on
+ * What travels over HTTP. These are separated from the domain types on
  * purpose: the wire shape of the pairing API may change without the session
  * rules noticing.
  */

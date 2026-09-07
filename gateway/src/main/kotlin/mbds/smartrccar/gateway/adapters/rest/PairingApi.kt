@@ -98,7 +98,7 @@ class PairingApi(private val pairing: Pairing) {
 
     /**
      * The message of a domain `require` quotes the offending value, which is
-     * useful in the log and has no business travelling back to the caller.
+     * useful in the log and has no business traveling back to the caller.
      */
     @ExceptionHandler(IllegalArgumentException::class)
     fun onInvalidInput(failure: IllegalArgumentException): ResponseEntity<Any> {
