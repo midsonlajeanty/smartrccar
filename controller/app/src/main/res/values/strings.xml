@@ -4,7 +4,9 @@
 
     <!-- Bandeau de pilotage -->
     <string name="speed_unit">km/h</string>
-    <string name="speed_unknown">— —</string>
+    <!-- Des traits, pas des chiffres : mieux vaut aucune valeur qu'une valeur
+         perimee. Le cadratin manque a Barlow en graisse 900, d'ou le tiret court. -->
+    <string name="speed_unknown">- -</string>
     <string name="label_steering">DIRECTION</string>
     <string name="label_throttle">ACCÉL.</string>
     <string name="label_stop_band">ARRÊT ▸ BALAYER AU BORD</string>

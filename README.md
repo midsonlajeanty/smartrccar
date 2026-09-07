@@ -89,3 +89,18 @@ build.
 
 `controller/local.properties` est propre à chaque machine : Android Studio le
 recrée, il n'est pas suivi par git.
+
+## Une limite de l'émulateur, à connaître
+
+L'application pilote la voiture depuis un émulateur, mais **la télémétrie ne
+lui revient pas** : le NAT de l'émulateur ne sait pas router un datagramme UDP
+entrant vers l'invité, et le port 9001 redirigé entre en conflit avec celui
+que l'application veut ouvrir. L'écran affiche donc « liaison perdue » alors
+que la voiture reçoit bien les ordres, ce qui est exactement ce qu'il doit
+afficher. Sur un vrai téléphone sur le même Wi-Fi, les deux sens fonctionnent.
+
+Sur émulateur, viser la vraie adresse de la machine plutôt que `10.0.2.2` :
+
+```bash
+cd controller && ./gradlew installDebug -Prc.gatewayUrl=http://$(ipconfig getifaddr en0):8080
+```

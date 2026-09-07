@@ -3,6 +3,7 @@ package mbds.smartrccar.controller.ui.components
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,8 +80,10 @@ fun StopBand(
             text = stringResource(R.string.label_stop_band),
             style = RcType.Label,
             color = RcColor.Paper,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier
-                .width(360.dp)
+                .requiredWidth(320.dp)
                 .graphicsLayer { rotationZ = if (edge == BandEdge.LEFT) -90f else 90f },
         )
     }

@@ -1,5 +1,6 @@
 package mbds.smartrccar.controller.adapters.pairing
 
+import android.util.Log
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +16,7 @@ import org.json.JSONObject
  *
  * DT-002 named Ktor here, back when the app was meant to run on iOS too.
  * With DT-004 that reason is gone, and two endpoints do not justify four
- * artefacts and a compiler plugin: HttpURLConnection and org.json both ship
+ * artifacts and a compiler plugin: HttpURLConnection and org.json both ship
  * with Android.
  */
 class HttpPairingApi(private val baseUrl: String) : PairingApi {
@@ -64,7 +65,7 @@ class HttpPairingApi(private val baseUrl: String) : PairingApi {
             )
         }.getOrElse { PairingOutcome.Refused(PairingRefusal.SERVER_UNREACHABLE) }
 
-    private fun post(path: String, body: String): Pair<Int, String>? = runCatching {
+    private fun post(path: String, body: String): Pair<Int, String>? = try {
         val connection = openConnection(path).apply {
             requestMethod = "POST"
             doOutput = true
@@ -80,7 +81,12 @@ class HttpPairingApi(private val baseUrl: String) : PairingApi {
         val payload = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
         connection.disconnect()
         status to payload
-    }.getOrNull()
+    } catch (failure: Exception) {
+        // Swallowing this silently once cost an hour: the screen said the car
+        // was offline while the real problem was the phone refusing cleartext.
+        Log.w(TAG, "the pairing server at $baseUrl could not be reached", failure)
+        null
+    }
 
     private fun openConnection(path: String): HttpURLConnection =
         (URL("$baseUrl$path").openConnection() as HttpURLConnection).apply {
@@ -89,6 +95,7 @@ class HttpPairingApi(private val baseUrl: String) : PairingApi {
         }
 
     private companion object {
+        const val TAG = "RcPairing"
         const val TIMEOUT_MS = 4000
         const val HTTP_GONE = 410
     }

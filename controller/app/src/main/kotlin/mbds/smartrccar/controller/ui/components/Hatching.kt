@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -21,12 +22,15 @@ import mbds.smartrccar.controller.ui.theme.RcDimen
  * It is the redundancy that carries the message without colour, so the screen
  * still reads in black and white, or to a driver who cannot tell amber from
  * red.
+ *
+ * Clipped on purpose: the lines are drawn well past the edges to cover the
+ * corners, and without this they spill over the whole screen.
  */
 fun Modifier.hatched(
     color: Color,
     strokeWidth: androidx.compose.ui.unit.Dp = RcDimen.HatchStroke,
     gap: androidx.compose.ui.unit.Dp = RcDimen.HatchGap,
-): Modifier = drawBehind {
+): Modifier = clipToBounds().drawBehind {
     val step = (strokeWidth + gap).toPx()
     val stroke = strokeWidth.toPx()
     var x = -size.height

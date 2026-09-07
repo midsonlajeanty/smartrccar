@@ -20,6 +20,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Where the pairing server lives. 10.0.2.2 is the development machine
+        // seen from the emulator; on a real phone, pass the Wi-Fi address:
+        //   ./gradlew installDebug -Prc.gatewayUrl=http://192.168.1.20:8080
+        val gatewayUrl = project.findProperty("rc.gatewayUrl") ?: "http://10.0.2.2:8080"
+        
+        buildConfigField("String", "GATEWAY_URL", "\"$gatewayUrl\"")
     }
 
     buildTypes {
@@ -35,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

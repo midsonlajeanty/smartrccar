@@ -82,10 +82,8 @@ class DrivingViewModel @Inject constructor(
         }
     }
 
-    override fun onCleared() {
-        transport.close()
-        telemetry.close()
-    }
+    // The adapters outlive this screen: they are wired once for the whole
+    // application, so closing them here would leave the next screen mute.
 
     /** Three cells, empty at 9.9 V and full at 12.6 V. Linear is good enough. */
     private fun batteryPercent(millivolts: Int): Int =

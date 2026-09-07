@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Named
 import javax.inject.Singleton
+import mbds.smartrccar.controller.BuildConfig
 import mbds.smartrccar.controller.adapters.SystemClock
 import mbds.smartrccar.controller.adapters.input.GamepadInputSource
 import mbds.smartrccar.controller.adapters.input.TouchInputSource
@@ -29,8 +30,8 @@ import mbds.smartrccar.controller.ports.TelemetrySource
 @InstallIn(SingletonComponent::class)
 object AdapterModule {
 
-    /** The emulator reaches the development machine at this address. */
-    private const val GATEWAY_URL = "http://10.0.2.2:8080/api/v1"
+    /** Set at build time, so a demo on a real network needs no code change. */
+    private val GATEWAY_URL = BuildConfig.GATEWAY_URL + "/api/v1"
     private const val DRIVER_ID = "phone"
     private const val NETWORK = "RC-CAR-4F"
 

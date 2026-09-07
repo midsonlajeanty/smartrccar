@@ -78,7 +78,10 @@ fun ControlPad(
 
     val travelPx = with(density) { axis.travel.toPx() }
     val ceiling = (mode as? ControlMode.Limited)?.ceiling ?: 1f
-    val interactive = mode != ControlMode.Ignored && mode != ControlMode.Locked
+    // Only the emergency stop actually gags the thumb. A control shown as
+    // ignored keeps reporting: the uplink and the downlink fail separately,
+    // and a car that hears us while we hear nothing is still worth steering.
+    val interactive = mode != ControlMode.Locked
 
     fun report(raw: Float) {
         val clamped = raw.coerceIn(-ceiling, ceiling)

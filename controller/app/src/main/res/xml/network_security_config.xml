@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Le serveur d'appairage vit sur le reseau local de la voiture, sans nom de
+  domaine et sans certificat : il n'y a pas de HTTPS a lui demander. Rien de
+  sensible n'y transite, le serveur ne voit ni commande de pilotage ni image.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
