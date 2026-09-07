@@ -10,7 +10,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -18,6 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import mbds.smartrccar.controller.adapters.input.GamepadInputSource
+import mbds.smartrccar.controller.adapters.video.MjpegVideo
 import mbds.smartrccar.controller.ui.driving.DrivingActions
 import mbds.smartrccar.controller.ui.driving.DrivingScreen
 import mbds.smartrccar.controller.ui.driving.DrivingViewModel
@@ -99,6 +102,7 @@ private fun ControllerApp() {
 
     DrivingScreen(
         state = state,
+        video = { MjpegVideo(endpoint = target, modifier = Modifier.fillMaxSize()) },
         actions = DrivingActions(
             onSteering = driving::steer,
             onThrottle = driving::accelerate,

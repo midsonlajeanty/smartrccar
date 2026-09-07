@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "pillow>=11.0",
     "protobuf>=6.33.0",
 ]
 
@@ -33,9 +34,10 @@ dev = [
 strict = true
 exclude = ['rc_pb2\.py$']
 
-# pigpio only exists on the car. The driver imports it lazily for that reason.
+# pigpio and picamera2 only exist on the car. Both are imported lazily for
+# that reason, so the project keeps running on a laptop.
 [[tool.mypy.overrides]]
-module = "pigpio"
+module = ["pigpio", "picamera2"]
 ignore_missing_imports = true
 
 [tool.ruff]

@@ -90,6 +90,20 @@ build.
 `controller/local.properties` est propre à chaque machine : Android Studio le
 recrée, il n'est pas suivi par git.
 
+## La vidéo
+
+La voiture diffuse en MJPEG sur `http://<voiture>:8081/stream`, le chemin de
+repli de la section 8 du contrat. En mode simulé c'est une mire animée qui
+porte un compteur de trames, une horloge et la position de la direction : une
+image fixe ne dit pas si le flux est vivant, figé ou en boucle, et ce sont
+exactement les trois pannes qu'on veut voir d'un coup d'œil.
+
+```bash
+open http://localhost:8081/stream     # dans un navigateur, sans l'application
+```
+
+Réglages : `RC_VIDEO_PORT` (zéro coupe la vidéo), `RC_VIDEO_FPS`.
+
 ## Piloter depuis un vrai téléphone
 
 Le téléphone, la machine et la voiture doivent être sur le même réseau. Sur

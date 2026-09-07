@@ -25,6 +25,10 @@ object Envelope {
     const val CONTROL_PORT = 9000
     const val TELEMETRY_PORT = 9001
 
+    /** Section 8 of the contract: the MJPEG fallback lives here. */
+    const val VIDEO_PORT = 8081
+    const val VIDEO_PATH = "/stream"
+
     fun frame(type: MessageType, payload: ByteArray): ByteArray {
         require(payload.size <= MAX_PAYLOAD) { "payload too large: ${payload.size}" }
         val body = ByteArray(HEADER_SIZE + payload.size)

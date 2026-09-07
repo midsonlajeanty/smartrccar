@@ -7,13 +7,15 @@ import signal
 from types import FrameType
 
 from daemon.adapters.gateway_client import Announcement, GatewayClient, local_address
+from daemon.adapters.mjpeg_server import MjpegServer
 from daemon.adapters.sim_driver import SimDriver
 from daemon.adapters.system_clock import SystemClock
+from daemon.adapters.test_pattern_video import TestPatternVideo
 from daemon.adapters.udp_command_source import UdpCommandSource
 from daemon.adapters.udp_telemetry_sink import UdpTelemetrySink
 from daemon.config import Config, DriverKind
 from daemon.domain.controller import DriveController
-from daemon.ports import Clock, HardwareDriver
+from daemon.ports import Clock, HardwareDriver, VideoSource
 
 logger = logging.getLogger("rc.daemon")
 
@@ -24,6 +26,14 @@ def build_driver(kind: DriverKind) -> HardwareDriver:
     from daemon.adapters.pigpio_driver import PigpioDriver
 
     return PigpioDriver()
+
+
+def build_video(kind: DriverKind) -> VideoSource:
+    if kind is DriverKind.SIM:
+        return TestPatternVideo()
+    from daemon.adapters.camera_video import CameraVideo
+
+    return CameraVideo()
 
 
 def build_gateway_client(config: Config) -> GatewayClient | None:
@@ -48,6 +58,12 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     gateway = build_gateway_client(config)
     if gateway is not None:
         gateway.start(config.register_period_s, config.heartbeat_period_s)
+
+    video = build_video(config.driver) if config.video_port else None
+    stream = None
+    if video is not None:
+        stream = MjpegServer(config.bind_host, config.video_port, video, config.video_fps)
+        stream.start()
 
     loop_period_s = 1 / config.loop_hz
     telemetry_period_ms = 1000 // config.telemetry_hz
@@ -82,6 +98,8 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
             reading = driver.read()
             decision = controller.step(now_ms, reading)
             driver.apply(decision.setpoint)
+            if isinstance(video, TestPatternVideo):
+                video.observe(decision.setpoint)
 
             if decision.state is not previous_state:
                 logger.info("state %s: %s", decision.state.name, decision.reason)
@@ -93,6 +111,10 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     finally:
         if gateway is not None:
             gateway.stop()
+        if stream is not None:
+            stream.stop()
+        if video is not None:
+            video.close()
         driver.close()
         source.close()
         sink.close()

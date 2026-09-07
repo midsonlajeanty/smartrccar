@@ -41,6 +41,10 @@ class Config:
     register_period_s: int = 60
     heartbeat_period_s: int = 5
 
+    # Section 8 of the contract fixes the video port. Zero switches it off.
+    video_port: int = 8081
+    video_fps: int = 15
+
     @classmethod
     def from_env(cls) -> Config:
         raw_driver = os.environ.get("RC_DRIVER", DriverKind.SIM.value)
@@ -61,4 +65,6 @@ class Config:
             advertised_host=os.environ.get("RC_ADVERTISED_HOST", ""),
             register_period_s=_env_int("RC_REGISTER_PERIOD_S", 60),
             heartbeat_period_s=_env_int("RC_HEARTBEAT_PERIOD_S", 5),
+            video_port=_env_int("RC_VIDEO_PORT", 8081),
+            video_fps=_env_int("RC_VIDEO_FPS", 15),
         )
