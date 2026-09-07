@@ -2,6 +2,8 @@ package mbds.smartrccar.controller.ui.driving
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +28,8 @@ private const val CMS_PER_S_TO_KMH = 0.036
  * survives a rotation and dies with the screen, which is exactly the bug a
  * driving app cannot afford.
  */
-class DrivingViewModel(
+@HiltViewModel
+class DrivingViewModel @Inject constructor(
     private val transport: ControlTransport,
     private val telemetry: TelemetrySource,
     private val clock: Clock,

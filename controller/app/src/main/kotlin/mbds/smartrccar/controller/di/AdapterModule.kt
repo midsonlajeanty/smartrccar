@@ -1,0 +1,61 @@
+package mbds.smartrccar.controller.di
+
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Named
+import javax.inject.Singleton
+import mbds.smartrccar.controller.adapters.SystemClock
+import mbds.smartrccar.controller.adapters.input.GamepadInputSource
+import mbds.smartrccar.controller.adapters.input.TouchInputSource
+import mbds.smartrccar.controller.adapters.net.UdpControlTransport
+import mbds.smartrccar.controller.adapters.net.UdpTelemetrySource
+import mbds.smartrccar.controller.adapters.pairing.HttpPairingApi
+import mbds.smartrccar.controller.ports.Clock
+import mbds.smartrccar.controller.ports.ControlTransport
+import mbds.smartrccar.controller.ports.PairingApi
+import mbds.smartrccar.controller.ports.TelemetrySource
+
+/**
+ * The one place a port is bound to an adapter.
+ *
+ * DT-002 asks for wiring you can read in one place rather than discover.
+ * This module keeps that promise while letting Hilt carry it to the screens:
+ * each binding is a line, and swapping UDP for something else is editing that
+ * line and nothing else.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object AdapterModule {
+
+    /** The emulator reaches the development machine at this address. */
+    private const val GATEWAY_URL = "http://10.0.2.2:8080/api/v1"
+    private const val DRIVER_ID = "phone"
+    private const val NETWORK = "RC-CAR-4F"
+
+    @Provides @Singleton
+    fun clock(): Clock = SystemClock()
+
+    @Provides @Singleton
+    fun controlTransport(): ControlTransport = UdpControlTransport()
+
+    @Provides @Singleton
+    fun telemetrySource(): TelemetrySource = UdpTelemetrySource()
+
+    @Provides @Singleton
+    fun pairingApi(): PairingApi = HttpPairingApi(GATEWAY_URL)
+
+    /** The screen and the gamepad are both InputSource, and both are needed. */
+    @Provides @Singleton
+    fun touch(): TouchInputSource = TouchInputSource()
+
+    @Provides @Singleton
+    fun gamepad(): GamepadInputSource = GamepadInputSource()
+
+    @Provides @Named("driverId")
+    fun driverId(): String = DRIVER_ID
+
+    @Provides @Named("network")
+    fun network(): String = NETWORK
+}

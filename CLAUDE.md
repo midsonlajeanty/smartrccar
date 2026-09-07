@@ -104,9 +104,11 @@ personne.
 
 **La liste des ports est fermée** et figure dans DT-002. Une interface n'est
 créée que si elle a déjà deux implémentations réelles, ou si la deuxième est
-nommée et datée dans un jalon. Tout le reste s'écrit droit. Aucune usine à
-objets, aucun système de greffons, aucune découverte automatique : le câblage
-se fait à un seul endroit par projet, en clair.
+nommée et datée dans un jalon. Tout le reste s'écrit droit. Le câblage se fait
+à un seul endroit par projet et se lit de haut en bas : `app.py` pour le
+daemon, `GatewayWiring.kt` pour le serveur, `di/AdapterModule.kt` pour
+l'application. Aucune découverte automatique d'implémentations, aucun
+`@Provides` dispersé : un port, une ligne.
 
 Deux règles qui découlent de tout ça :
 

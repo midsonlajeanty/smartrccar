@@ -14,8 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
-import mbds.smartrccar.controller.di.AppContainer
+import androidx.hilt.navigation.compose.hiltViewModel
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import mbds.smartrccar.controller.adapters.input.GamepadInputSource
 import mbds.smartrccar.controller.ui.driving.DrivingActions
 import mbds.smartrccar.controller.ui.driving.DrivingScreen
 import mbds.smartrccar.controller.ui.driving.DrivingViewModel
@@ -28,9 +30,14 @@ import mbds.smartrccar.controller.ui.theme.ControllerTheme
  * Landscape locked, screen kept awake, system bars out of the way. A driving
  * screen that rotates, dims or grows a navigation bar mid corner is a driving
  * screen that causes a crash.
+ *
+ * Gamepad events arrive here rather than in a composable: Android delivers
+ * them to the window, and only the activity sees that window.
  */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private val container = AppContainer()
+
+    @Inject lateinit var gamepad: GamepadInputSource
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,15 +46,15 @@ class MainActivity : ComponentActivity() {
         goImmersive()
 
         setContent {
-            ControllerTheme { ControllerApp(container) }
+            ControllerTheme { ControllerApp() }
         }
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean =
-        container.gamepad.onMotionEvent(event) || super.onGenericMotionEvent(event)
+        gamepad.onMotionEvent(event) || super.onGenericMotionEvent(event)
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        container.gamepad.onKeyEvent(event) || super.dispatchKeyEvent(event)
+        gamepad.onKeyEvent(event) || super.dispatchKeyEvent(event)
 
     private fun goImmersive() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -64,8 +71,8 @@ class MainActivity : ComponentActivity() {
  * deliberate act, not a stray back gesture with the car still rolling.
  */
 @Composable
-private fun ControllerApp(container: AppContainer) {
-    val pairing: PairingViewModel = viewModel(factory = container.viewModelFactory)
+private fun ControllerApp() {
+    val pairing: PairingViewModel = hiltViewModel()
     val endpoint by pairing.endpoint.collectAsState()
 
     val target = endpoint
@@ -85,7 +92,7 @@ private fun ControllerApp(container: AppContainer) {
         return
     }
 
-    val driving: DrivingViewModel = viewModel(factory = container.viewModelFactory)
+    val driving: DrivingViewModel = hiltViewModel()
     LaunchedEffect(target) { driving.drive(target) }
     val state by driving.state.collectAsState()
 

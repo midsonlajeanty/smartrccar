@@ -2,6 +2,9 @@ package mbds.smartrccar.controller.ui.pairing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import javax.inject.Named
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,10 +23,11 @@ private const val MAX_ATTEMPTS = 3
  * they are two different problems: one asks for a new code, the other asks
  * the driver to go and look at the car.
  */
-class PairingViewModel(
+@HiltViewModel
+class PairingViewModel @Inject constructor(
     private val api: PairingApi,
-    private val driverId: String,
-    private val network: String,
+    @Named("driverId") private val driverId: String,
+    @Named("network") private val network: String,
 ) : ViewModel() {
 
     private val screen = MutableStateFlow<PairingUiState>(PairingUiState.Entering())
