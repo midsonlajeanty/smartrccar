@@ -43,6 +43,9 @@ object RcDimen {
     val ScreenPadding = 16.dp
     val HatchStroke = 2.dp
     val HatchGap = 9.dp
+
+    /** The stop band is denser than the rest: 7 dp on, 7 dp off. */
+    val BandStripe = 7.dp
 }
 
 /** Timings. No loop, no blinking, no movement in the middle of the image. */

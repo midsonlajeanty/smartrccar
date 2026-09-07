@@ -28,6 +28,7 @@ import mbds.smartrccar.controller.ui.components.TopVeil
 import mbds.smartrccar.controller.ui.components.hatched
 import mbds.smartrccar.controller.ui.theme.PreviewFrame
 import mbds.smartrccar.controller.ui.theme.RcColor
+import mbds.smartrccar.controller.ui.theme.RcDimen
 
 /** What the driving screen sends back up. */
 data class DrivingActions(
@@ -68,7 +69,9 @@ fun DrivingScreen(
         TopVeil()
         BottomVeil()
 
+        // Inset by the stop bands: the banner must not slide underneath them.
         TopBanner(
+            modifier = Modifier.padding(horizontal = RcDimen.StopBandWidth),
             speedKmh = state.displayedSpeedKmh,
             batteryPercent = state.batteryPercent,
             state = state.pill,

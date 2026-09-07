@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -163,6 +164,7 @@ private fun BoxScope.ControlHalo(
             .offset(x = anchorDp.first - 30.dp, y = anchorDp.second - 30.dp)
             .size(60.dp)
             .align(Alignment.TopStart)
+            .clip(CircleShape)
             .then(if (mode == ControlMode.Ignored) Modifier.hatched(RcColor.Amber) else Modifier)
             .background(tint.copy(alpha = 0.10f), CircleShape),
     )

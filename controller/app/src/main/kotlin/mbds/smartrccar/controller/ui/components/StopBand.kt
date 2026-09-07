@@ -1,5 +1,6 @@
 package mbds.smartrccar.controller.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import mbds.smartrccar.controller.R
 import mbds.smartrccar.controller.ui.theme.PreviewFrame
@@ -27,6 +29,9 @@ import mbds.smartrccar.controller.ui.theme.RcMotion
 import mbds.smartrccar.controller.ui.theme.RcType
 
 enum class BandEdge { LEFT, RIGHT }
+
+/** Near black between the stripes: the band is opaque, the video stops there. */
+private val BAND_GROUND = androidx.compose.ui.graphics.Color(0xFF0A0A0A)
 
 /**
  * The hatched band down each outer edge. Crossing it with a flick stops the car.
@@ -50,7 +55,8 @@ fun StopBand(
         modifier = modifier
             .width(RcDimen.StopBandWidth)
             .fillMaxHeight()
-            .hatched(RcColor.Red)
+            .background(BAND_GROUND)
+            .hatched(RcColor.Red, RcDimen.BandStripe, RcDimen.BandStripe)
             .pointerInput(edge) {
                 detectHorizontalDragGestures(
                     onDragStart = {
@@ -78,7 +84,7 @@ fun StopBand(
     ) {
         Text(
             text = stringResource(R.string.label_stop_band),
-            style = RcType.Label,
+            style = RcType.Label.copy(fontSize = 11.sp, letterSpacing = 3.sp),
             color = RcColor.Paper,
             maxLines = 1,
             softWrap = false,
