@@ -6,6 +6,9 @@ et de rejouer une session, sans matériel et sans téléphone.
 C'est un paquet Python importable, pas une collection de scripts. Les points
 d'entrée vivent dans `scripts/`, les vérifications dans `tests/`.
 
+La voiture, elle, est simulée par `daemon/` avec `RC_DRIVER=sim` : ce dossier
+ne simule que le côté pilote.
+
 - `bench.py` — joue le rôle du téléphone : envoie les commandes à 30 Hz,
   écoute la télémétrie, compte les paquets par seconde et mesure la latence
   entre une commande et son écho. Ne connaît ni serveur HTTP ni sous-processus.

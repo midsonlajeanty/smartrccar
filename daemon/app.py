@@ -6,6 +6,7 @@ import logging
 import signal
 from types import FrameType
 
+from daemon.adapters.gateway_client import Announcement, GatewayClient, local_address
 from daemon.adapters.sim_driver import SimDriver
 from daemon.adapters.system_clock import SystemClock
 from daemon.adapters.udp_command_source import UdpCommandSource
@@ -25,10 +26,28 @@ def build_driver(kind: DriverKind) -> HardwareDriver:
     return PigpioDriver()
 
 
+def build_gateway_client(config: Config) -> GatewayClient | None:
+    if not config.gateway_url:
+        return None
+    return GatewayClient(
+        base_url=config.gateway_url,
+        announcement=Announcement(
+            car_id=config.car_id,
+            host=config.advertised_host or local_address(),
+            control_port=config.control_port,
+            telemetry_port=config.telemetry_port,
+        ),
+    )
+
+
 def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     source = UdpCommandSource(config.bind_host, config.control_port)
     sink = UdpTelemetrySink(config.telemetry_port)
     controller = DriveController(session_start_ms=clock.now_ms())
+
+    gateway = build_gateway_client(config)
+    if gateway is not None:
+        gateway.start(config.register_period_s, config.heartbeat_period_s)
 
     loop_period_s = 1 / config.loop_hz
     telemetry_period_ms = 1000 // config.telemetry_hz
@@ -72,6 +91,8 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
                 sink.publish(controller.telemetry(now_ms, reading))
                 next_telemetry_ms = now_ms + telemetry_period_ms
     finally:
+        if gateway is not None:
+            gateway.stop()
         driver.close()
         source.close()
         sink.close()

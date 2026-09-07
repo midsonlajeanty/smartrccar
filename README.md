@@ -90,6 +90,43 @@ build.
 `controller/local.properties` est propre à chaque machine : Android Studio le
 recrée, il n'est pas suivi par git.
 
+## Piloter depuis un vrai téléphone
+
+Le téléphone, la machine et la voiture doivent être sur le même réseau. Sur
+un Wi-Fi d'école, l'isolation des clients bloque souvent tout : un partage de
+connexion depuis le téléphone marche mieux.
+
+```bash
+cd gateway && ./gradlew bootRun       # le serveur d'appairage
+make daemon                            # la voiture : elle s'annonce toute seule
+```
+
+La voiture s'enregistre auprès du serveur au démarrage, redemande un code
+toutes les 60 secondes, et envoie un battement de cœur toutes les 5 secondes.
+Elle **affiche son code dans son journal**, à la place de l'écran qu'elle
+n'a pas encore :
+
+```
+rc.gateway ==================================
+rc.gateway   pairing code   475912
+rc.gateway   reachable at   192.168.1.165
+rc.gateway ==================================
+```
+
+Reste à installer l'application en lui donnant l'adresse du serveur, puis à
+taper ce code :
+
+```bash
+cd controller && ./gradlew installDebug -Prc.gatewayUrl=http://$(ipconfig getifaddr en0):8080
+```
+
+Si le serveur n'est pas là, la voiture le dit une fois et roule quand même :
+l'appairage sert à se trouver, pas à conduire.
+
+Réglages, par variables d'environnement : `RC_GATEWAY_URL` (vide pour ne pas
+s'annoncer du tout), `RC_CAR_ID`, `RC_ADVERTISED_HOST` si la détection
+automatique d'adresse se trompe.
+
 ## Une limite de l'émulateur, à connaître
 
 L'application pilote la voiture depuis un émulateur, mais **la télémétrie ne

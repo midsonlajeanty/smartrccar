@@ -33,6 +33,14 @@ class Config:
     telemetry_hz: int = 10
     loop_hz: int = 50
 
+    # Empty means the car never announces itself, which is what the tests and
+    # the replay tools want.
+    gateway_url: str = "http://127.0.0.1:8080/api/v1"
+    car_id: str = "sim-car"
+    advertised_host: str = ""
+    register_period_s: int = 60
+    heartbeat_period_s: int = 5
+
     @classmethod
     def from_env(cls) -> Config:
         raw_driver = os.environ.get("RC_DRIVER", DriverKind.SIM.value)
@@ -48,4 +56,9 @@ class Config:
             telemetry_port=_env_int("RC_TELEMETRY_PORT", TELEMETRY_PORT),
             telemetry_hz=_env_int("RC_TELEMETRY_HZ", 10),
             loop_hz=_env_int("RC_LOOP_HZ", 50),
+            gateway_url=os.environ.get("RC_GATEWAY_URL", "http://127.0.0.1:8080/api/v1"),
+            car_id=os.environ.get("RC_CAR_ID", "sim-car"),
+            advertised_host=os.environ.get("RC_ADVERTISED_HOST", ""),
+            register_period_s=_env_int("RC_REGISTER_PERIOD_S", 60),
+            heartbeat_period_s=_env_int("RC_HEARTBEAT_PERIOD_S", 5),
         )

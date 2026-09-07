@@ -1,0 +1,130 @@
+"""Announces the car to the pairing server, and keeps saying it is alive.
+
+This is not a port: it has one implementation and no second one in sight, so
+DT-002 says to write it straight rather than invent an interface for it. It
+lives in adapters because it does I/O, and app.py is the only caller.
+
+The car keeps driving when the server is unreachable. Pairing is how a phone
+finds the car in the first place; once found, nothing between them needs the
+server, and a car that stopped answering its driver because a web server died
+would be a bad car.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import socket
+import threading
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+
+logger = logging.getLogger("rc.gateway")
+
+TIMEOUT_S = 4.0
+
+
+@dataclass(frozen=True)
+class Announcement:
+    car_id: str
+    host: str
+    control_port: int
+    telemetry_port: int
+
+
+def local_address() -> str:
+    """The address a phone on the same network would use to reach us.
+
+    Asking the routing table beats reading the hostname: a Raspberry Pi with
+    several interfaces resolves its own name to 127.0.1.1, which no phone can
+    reach.
+    """
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("8.8.8.8", 53))
+        return str(probe.getsockname()[0])
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        probe.close()
+
+
+class GatewayClient:
+    def __init__(self, base_url: str, announcement: Announcement) -> None:
+        self._base = base_url.rstrip("/")
+        self._car = announcement
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._complained = False
+
+    def start(self, register_period_s: float, heartbeat_period_s: float) -> None:
+        self._thread = threading.Thread(
+            target=self._loop,
+            args=(register_period_s, heartbeat_period_s),
+            name="rc-gateway",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def _loop(self, register_period_s: float, heartbeat_period_s: float) -> None:
+        since_register = register_period_s
+        while not self._stop.is_set():
+            if since_register >= register_period_s:
+                # A fresh code every minute, as the driver's screen promises.
+                if self._register():
+                    since_register = 0.0
+            else:
+                self._heartbeat()
+            self._stop.wait(heartbeat_period_s)
+            since_register += heartbeat_period_s
+
+    def _register(self) -> bool:
+        answer = self._post(
+            "/cars/register",
+            {
+                "carId": self._car.car_id,
+                "host": self._car.host,
+                "controlPort": self._car.control_port,
+                "telemetryPort": self._car.telemetry_port,
+            },
+        )
+        if answer is None:
+            return False
+        code = answer.get("pairingCode", "??????")
+        # The car has no screen yet, so the log is its screen.
+        logger.info("=" * 34)
+        logger.info("  pairing code   %s", code)
+        logger.info("  reachable at   %s", self._car.host)
+        logger.info("=" * 34)
+        return True
+
+    def _heartbeat(self) -> None:
+        if self._post("/cars/heartbeat", {"carId": self._car.car_id}) is None:
+            return
+        self._complained = False
+
+    def _post(self, path: str, body: dict[str, object]) -> dict[str, object] | None:
+        request = urllib.request.Request(
+            url=f"{self._base}{path}",
+            data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_S) as answer:
+                payload = json.loads(answer.read() or b"{}")
+                return payload if isinstance(payload, dict) else {}
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as failure:
+            if not self._complained:
+                # Said once, not thirty times a minute: the car drives anyway.
+                logger.warning(
+                    "no pairing server at %s (%s), driving without it",
+                    self._base,
+                    failure,
+                )
+                self._complained = True
+            return None
