@@ -1,0 +1,48 @@
+package mbds.smartrccar.gateway.adapters.rest
+
+import java.time.Instant
+
+/**
+ * What travels over HTTP. These are separate from the domain types on
+ * purpose: the wire shape of the pairing API may change without the session
+ * rules noticing.
+ */
+
+data class RegisterRequest(
+    val carId: String,
+    val host: String,
+    val controlPort: Int,
+    val telemetryPort: Int,
+)
+
+data class RegisterResponse(
+    val carId: String,
+    val pairingCode: String,
+    val expiresAt: Instant,
+)
+
+data class HeartbeatRequest(val carId: String)
+
+data class HeartbeatResponse(val carId: String, val status: String, val lastSeenAt: Instant)
+
+data class PairRequest(val code: String, val driverId: String)
+
+data class PairResponse(
+    val sessionId: String,
+    val carId: String,
+    val host: String,
+    val controlPort: Int,
+    val telemetryPort: Int,
+    val signalingPath: String,
+)
+
+data class SessionResponse(
+    val sessionId: String,
+    val carId: String,
+    val driverId: String,
+    val state: String,
+    val openedAt: Instant,
+    val closedReason: String?,
+)
+
+data class ErrorResponse(val error: String, val detail: String)

@@ -13,8 +13,9 @@ Projet étudiant MBDS, trois personnes.
   `protocol.py`, `vectors.json`). Source de vérité des trois projets.
 - **`daemon/`** — le logiciel embarqué de la voiture, Python + uv, qui tourne
   sur le Raspberry Pi et sait fonctionner sans matériel (`RC_DRIVER=sim`).
-- **`gateway/`** — le serveur d'appairage, Kotlin + Spring Boot, qui ne voit
-  passer ni commande de pilotage ni image.
+- **`gateway/`** — le serveur d'appairage, Kotlin + Spring Boot : il donne un
+  code à la voiture, l'adresse au téléphone, relaie la négociation vidéo, et
+  ne voit passer ni commande de pilotage ni image.
 - **`controller/`** — l'application du pilote, Android natif, Kotlin + Compose.
 - **`simulator/`** — le banc d'essai : le rôle du téléphone, la console web
   (projet Vite en TypeScript) et le rejeu de sessions.
