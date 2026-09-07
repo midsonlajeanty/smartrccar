@@ -7,15 +7,21 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.lifecycleScope
-import mbds.smartrccar.controller.di.DrivingSession
+import androidx.lifecycle.viewmodel.compose.viewModel
+import mbds.smartrccar.controller.di.AppContainer
 import mbds.smartrccar.controller.ui.driving.DrivingActions
 import mbds.smartrccar.controller.ui.driving.DrivingScreen
+import mbds.smartrccar.controller.ui.driving.DrivingViewModel
+import mbds.smartrccar.controller.ui.pairing.PairingActions
+import mbds.smartrccar.controller.ui.pairing.PairingScreen
+import mbds.smartrccar.controller.ui.pairing.PairingViewModel
 import mbds.smartrccar.controller.ui.theme.ControllerTheme
 
 /**
@@ -24,7 +30,7 @@ import mbds.smartrccar.controller.ui.theme.ControllerTheme
  * screen that causes a crash.
  */
 class MainActivity : ComponentActivity() {
-    private lateinit var session: DrivingSession
+    private val container = AppContainer()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,33 +38,16 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         goImmersive()
 
-        session = DrivingSession(lifecycleScope)
-
         setContent {
-            val state by session.state.collectAsState()
-            ControllerTheme {
-                DrivingScreen(
-                    state = state,
-                    actions = DrivingActions(
-                        onSteering = session.touch::steer,
-                        onThrottle = session.touch::accelerate,
-                        onEmergencyStop = session.touch::emergencyStop,
-                    ),
-                )
-            }
+            ControllerTheme { ControllerApp(container) }
         }
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean =
-        session.gamepad.onMotionEvent(event) || super.onGenericMotionEvent(event)
+        container.gamepad.onMotionEvent(event) || super.onGenericMotionEvent(event)
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        session.gamepad.onKeyEvent(event) || super.dispatchKeyEvent(event)
-
-    override fun onDestroy() {
-        session.close()
-        super.onDestroy()
-    }
+        container.gamepad.onKeyEvent(event) || super.dispatchKeyEvent(event)
 
     private fun goImmersive() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -68,4 +57,44 @@ class MainActivity : ComponentActivity() {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
+}
+
+/**
+ * Pairing, then driving. There is no way back on purpose: hanging up is a
+ * deliberate act, not a stray back gesture with the car still rolling.
+ */
+@Composable
+private fun ControllerApp(container: AppContainer) {
+    val pairing: PairingViewModel = viewModel(factory = container.viewModelFactory)
+    val endpoint by pairing.endpoint.collectAsState()
+
+    val target = endpoint
+    if (target == null) {
+        val state by pairing.state.collectAsState()
+        PairingScreen(
+            state = state,
+            actions = PairingActions(
+                onDigit = pairing::digit,
+                onClear = pairing::clear,
+                onConfirm = pairing::confirm,
+                onCancel = pairing::clear,
+                onRetry = pairing::retry,
+                onSearch = pairing::retry,
+            ),
+        )
+        return
+    }
+
+    val driving: DrivingViewModel = viewModel(factory = container.viewModelFactory)
+    LaunchedEffect(target) { driving.drive(target) }
+    val state by driving.state.collectAsState()
+
+    DrivingScreen(
+        state = state,
+        actions = DrivingActions(
+            onSteering = driving::steer,
+            onThrottle = driving::accelerate,
+            onEmergencyStop = driving::emergencyStop,
+        ),
+    )
 }

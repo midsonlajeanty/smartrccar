@@ -1,51 +1,61 @@
-package mbds.smartrccar.controller.di
+package mbds.smartrccar.controller.ui.driving
 
-import kotlinx.coroutines.CoroutineScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
-import mbds.smartrccar.controller.adapters.SystemClock
 import mbds.smartrccar.controller.adapters.input.GamepadInputSource
 import mbds.smartrccar.controller.adapters.input.TouchInputSource
-import mbds.smartrccar.controller.adapters.net.UdpControlTransport
-import mbds.smartrccar.controller.adapters.net.UdpTelemetrySource
 import mbds.smartrccar.controller.domain.ControlSender
 import mbds.smartrccar.controller.domain.LinkHealth
 import mbds.smartrccar.controller.ports.CarEndpoint
-import mbds.smartrccar.controller.ui.driving.DrivingUiState
+import mbds.smartrccar.controller.ports.Clock
+import mbds.smartrccar.controller.ports.ControlTransport
+import mbds.smartrccar.controller.ports.TelemetrySource
 
 private const val CMS_PER_S_TO_KMH = 0.036
 
 /**
- * The wiring, in one place, in plain sight. No factory, no plugin registry.
+ * The state holder of the driving screen.
  *
- * It owns the five adapters, runs the sending loop, folds telemetry into the
- * screen state, and hands the whole thing to the interface as one flow.
+ * It is an adapter like any other: it depends on the five ports and knows
+ * nothing of sockets. What it adds over a plain object is a lifetime that
+ * survives a rotation and dies with the screen, which is exactly the bug a
+ * driving app cannot afford.
  */
-class DrivingSession(private val scope: CoroutineScope) {
-    private val clock = SystemClock()
-    private val transport = UdpControlTransport()
-    private val telemetry = UdpTelemetrySource()
+class DrivingViewModel(
+    private val transport: ControlTransport,
+    private val telemetry: TelemetrySource,
+    private val clock: Clock,
+    val touch: TouchInputSource,
+    val gamepad: GamepadInputSource,
+) : ViewModel() {
+
     private val sender = ControlSender(transport, clock, sessionStartMs = clock.nowMs())
-
-    val touch = TouchInputSource()
-    val gamepad = GamepadInputSource()
-
     private var health = LinkHealth.NEVER
+
     private val screen = MutableStateFlow(DrivingUiState())
     val state: StateFlow<DrivingUiState> = screen.asStateFlow()
 
-    fun start(endpoint: CarEndpoint) {
+    fun drive(endpoint: CarEndpoint) {
         transport.aimAt(endpoint)
-        scope.launch { sender.run() }
-        scope.launch { followInputs() }
-        scope.launch { followTelemetry() }
+        viewModelScope.launch { sender.run() }
+        viewModelScope.launch { followInputs() }
+        viewModelScope.launch { followTelemetry() }
     }
+
+    fun steer(fraction: Float) = touch.steer(fraction)
+
+    fun accelerate(fraction: Float) = touch.accelerate(fraction)
+
+    fun emergencyStop() = touch.emergencyStop()
 
     /** A connected gamepad takes over from the screen, and the banner says so. */
     private suspend fun followInputs() {
-        kotlinx.coroutines.flow.merge(touch.inputs(), gamepad.inputs()).collect { input ->
+        merge(touch.inputs(), gamepad.inputs()).collect { input ->
             sender.update(input)
             screen.value = screen.value.copy(
                 emergencyStop = input.emergencyStop,
@@ -69,12 +79,12 @@ class DrivingSession(private val scope: CoroutineScope) {
         }
     }
 
-    fun close() {
+    override fun onCleared() {
         transport.close()
         telemetry.close()
     }
 
-    /** Three cells, empty at 9.9 V and full at 12.6 V. Linear is good enough here. */
+    /** Three cells, empty at 9.9 V and full at 12.6 V. Linear is good enough. */
     private fun batteryPercent(millivolts: Int): Int =
         (((millivolts - EMPTY_MV).toFloat() / (FULL_MV - EMPTY_MV)) * 100)
             .toInt()

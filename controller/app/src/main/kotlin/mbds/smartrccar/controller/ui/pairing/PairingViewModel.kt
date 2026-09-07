@@ -1,0 +1,78 @@
+package mbds.smartrccar.controller.ui.pairing
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import mbds.smartrccar.controller.ports.CarEndpoint
+import mbds.smartrccar.controller.ports.PairingApi
+import mbds.smartrccar.controller.ports.PairingOutcome
+import mbds.smartrccar.controller.ports.PairingRefusal
+
+private const val MAX_ATTEMPTS = 3
+
+/**
+ * The pairing state machine.
+ *
+ * A refused code and an unreachable car are two different screens, because
+ * they are two different problems: one asks for a new code, the other asks
+ * the driver to go and look at the car.
+ */
+class PairingViewModel(
+    private val api: PairingApi,
+    private val driverId: String,
+    private val network: String,
+) : ViewModel() {
+
+    private val screen = MutableStateFlow<PairingUiState>(PairingUiState.Entering())
+    val state: StateFlow<PairingUiState> = screen.asStateFlow()
+
+    private val paired = MutableStateFlow<CarEndpoint?>(null)
+    val endpoint: StateFlow<CarEndpoint?> = paired.asStateFlow()
+
+    private var attempt = 1
+
+    fun digit(digit: Char) {
+        val entering = screen.value as? PairingUiState.Entering ?: return
+        if (entering.code.length >= PairingUiState.CODE_LENGTH) return
+        screen.value = entering.copy(code = entering.code + digit)
+    }
+
+    fun clear() {
+        screen.value = PairingUiState.Entering()
+    }
+
+    fun confirm() {
+        val entering = screen.value as? PairingUiState.Entering ?: return
+        if (!entering.complete) return
+        submit(entering.code)
+    }
+
+    fun retry() {
+        attempt = 1
+        clear()
+    }
+
+    private fun submit(code: String) {
+        screen.value = PairingUiState.Checking(code = code, attempt = attempt)
+        viewModelScope.launch {
+            when (val outcome = api.pair(code, driverId)) {
+                is PairingOutcome.Paired -> paired.value = outcome.endpoint
+
+                is PairingOutcome.Refused -> screen.value = when (outcome.reason) {
+                    PairingRefusal.SERVER_UNREACHABLE, PairingRefusal.CAR_OFFLINE ->
+                        PairingUiState.Offline(network = network, lastContact = null)
+
+                    else -> PairingUiState.Refused(
+                        code = code,
+                        at = "",
+                        reason = outcome.reason.name,
+                        attemptsLeft = (MAX_ATTEMPTS - attempt).coerceAtLeast(0),
+                    ).also { attempt++ }
+                }
+            }
+        }
+    }
+}
