@@ -10,6 +10,7 @@ import mbds.smartrccar.gateway.domain.PairingCode
 import mbds.smartrccar.gateway.domain.PairingResult
 import mbds.smartrccar.gateway.domain.Session
 import mbds.smartrccar.gateway.domain.SessionId
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/v1")
 class PairingApi(private val pairing: Pairing) {
+    private val log = LoggerFactory.getLogger(javaClass)
 
     @PostMapping("/cars/register")
     fun register(@RequestBody request: RegisterRequest): RegisterResponse {
@@ -42,7 +44,7 @@ class PairingApi(private val pairing: Pairing) {
     @PostMapping("/cars/heartbeat")
     fun heartbeat(@RequestBody request: HeartbeatRequest): ResponseEntity<Any> {
         val car = pairing.heartbeat(CarId(request.carId))
-            ?: return notFound("unknown car", "no car registered as '${request.carId}'")
+            ?: return notFound("unknown car", "this car is not registered")
         return ResponseEntity.ok(
             HeartbeatResponse(car.id.value, car.status.name, car.lastSeenAt)
         )
@@ -80,23 +82,29 @@ class PairingApi(private val pairing: Pairing) {
     @GetMapping("/sessions/{id}")
     fun session(@PathVariable id: String): ResponseEntity<Any> {
         val session = runCatching { SessionId(id) }.getOrNull()?.let(pairing::session)
-            ?: return notFound("unknown session", "no session '$id'")
+            ?: return notFound("unknown session", NO_SUCH_SESSION)
         return ResponseEntity.ok(session.toResponse())
     }
 
     @DeleteMapping("/sessions/{id}")
     fun hangUp(@PathVariable id: String): ResponseEntity<Any> {
         val sessionId = runCatching { SessionId(id) }.getOrNull()
-            ?: return notFound("unknown session", "no session '$id'")
+            ?: return notFound("unknown session", NO_SUCH_SESSION)
         return when (val result = pairing.hangUp(sessionId)) {
             is HangUpResult.Closed -> ResponseEntity.ok(result.session.toResponse())
-            HangUpResult.UnknownSession -> notFound("unknown session", "no session '$id'")
+            HangUpResult.UnknownSession -> notFound("unknown session", NO_SUCH_SESSION)
         }
     }
 
+    /**
+     * The message of a domain `require` quotes the offending value, which is
+     * useful in the log and has no business travelling back to the caller.
+     */
     @ExceptionHandler(IllegalArgumentException::class)
-    fun onInvalidInput(failure: IllegalArgumentException): ResponseEntity<Any> =
-        status(HttpStatus.BAD_REQUEST, "bad request", failure.message ?: "invalid value")
+    fun onInvalidInput(failure: IllegalArgumentException): ResponseEntity<Any> {
+        log.info("rejected a malformed request: {}", failure.message)
+        return status(HttpStatus.BAD_REQUEST, "bad request", "one of the fields is not valid")
+    }
 
     private fun Session.toResponse() = SessionResponse(
         sessionId = id.value,
@@ -112,4 +120,10 @@ class PairingApi(private val pairing: Pairing) {
 
     private fun status(code: HttpStatus, error: String, detail: String): ResponseEntity<Any> =
         ResponseEntity.status(code).body(ErrorResponse(error, detail))
+
+    private companion object {
+        // Error details never echo what the caller sent: it tells them nothing
+        // they do not already know, and it keeps user input out of responses.
+        const val NO_SUCH_SESSION = "no session with this id"
+    }
 }
