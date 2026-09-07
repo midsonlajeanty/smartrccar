@@ -1,3 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">controller</string>
+    <string name="app_name">Smart RC Car</string>
+
+    <!-- Bandeau de pilotage -->
+    <string name="speed_unit">km/h</string>
+    <string name="speed_unknown">— —</string>
+    <string name="label_steering">DIRECTION</string>
+    <string name="label_throttle">ACCÉL.</string>
+    <string name="label_stop_band">ARRÊT ▸ BALAYER AU BORD</string>
+    <string name="telemetry_line">%1$d ms · %2$d perdus</string>
+    <string name="telemetry_none">AUCUNE MESURE</string>
+
+    <!-- Pastilles d'état -->
+    <string name="pill_ok">OK</string>
+    <string name="pill_auto">AUTO</string>
+    <string name="pill_lost">PERDU</string>
+    <string name="pill_limited">BRIDÉ</string>
+    <string name="pill_stopped">ARRÊT</string>
+    <string name="pill_gamepad">MANETTE</string>
+
+    <!-- Cartouches centraux -->
+    <string name="degraded_title">LA VOITURE RALENTIT SEULE</string>
+    <string name="degraded_body">Elle ne reçoit plus tes ordres — ce n\'est pas toi qui pilotes</string>
+    <string name="degraded_control">ACCÉL. IGNORÉE</string>
+    <string name="degraded_steering">SANS EFFET</string>
+
+    <string name="lost_title">IMAGE FIGÉE</string>
+    <string name="lost_body">Ce que tu vois est périmé. La voiture roule peut-être encore.</string>
+    <string name="lost_age">%1$s s</string>
+    <string name="lost_detail">dernière trame %1$s\n0 paquet reçu depuis %2$d ms</string>
+
+    <string name="low_battery_title">PUISSANCE BRIDÉE 30 %%</string>
+    <string name="low_battery_body">Rentre — batterie %1$d %%</string>
+    <string name="low_battery_control">ACCÉL. MAX 30 %%</string>
+    <string name="low_battery_stop">BUTÉE 30 %%</string>
+
+    <string name="estop_title">ARRÊT D\'URGENCE ACTIF</string>
+    <string name="estop_step_one">LÈVE LE POUCE DROIT</string>
+    <string name="estop_step_two">REPOSE-LE SUR LE REPÈRE 0</string>
+    <string name="estop_step_todo">À FAIRE</string>
+    <string name="estop_step_next">ENSUITE</string>
+    <string name="estop_detail">déclenché par balayage bord · %1$s · moteur coupé</string>
+    <string name="estop_steering_free">DIRECTION LIBRE</string>
+    <string name="estop_locked">VERROUILLÉ</string>
+    <string name="estop_thumb_here">POUCE ICI</string>
+
+    <!-- Manette -->
+    <string name="gamepad_name">MANETTE · %1$s</string>
+    <string name="gamepad_stop_hint">ARRÊT = L1 + R1</string>
+    <string name="gamepad_touch_disabled">COMMANDES TACTILES DÉSACTIVÉES</string>
+    <string name="gamepad_steering">BRAQUAGE %1$d°</string>
+    <string name="gamepad_throttle">GAZ %1$d %%</string>
+    <string name="gamepad_latency">latence %1$d ms</string>
+    <string name="gamepad_lost">perdus %1$d / %2$d</string>
+
+    <!-- Appairage -->
+    <string name="pairing_step">ÉTAPE 1 / 1</string>
+    <string name="pairing_title">Code affiché par la voiture</string>
+    <string name="pairing_subtitle">Six chiffres, valables 60 s.</string>
+    <string name="pairing_progress">%1$d/6</string>
+    <string name="pairing_expires">expire dans %1$d s</string>
+    <string name="pairing_key_clear">EFF.</string>
+    <string name="pairing_key_confirm">OK</string>
+
+    <string name="pairing_checking">Vérification…</string>
+    <string name="pairing_step_sent">Code envoyé</string>
+    <string name="pairing_step_answer">Réponse de la voiture</string>
+    <string name="pairing_step_video">Ouverture du flux vidéo</string>
+    <string name="pairing_step_pending">en cours</string>
+    <string name="pairing_cancel">ANNULER</string>
+    <string name="pairing_attempt">tentative %1$d/3 · délai max 8 s</string>
+
+    <string name="pairing_refused_title">Code refusé</string>
+    <string name="pairing_refused_body">Ce code a expiré ou a déjà servi.</string>
+    <string name="pairing_refused_hint">La voiture en affiche un nouveau toutes les 60 s. Regarde son écran et saisis le code courant.</string>
+    <string name="pairing_refused_detail">refusé à %1$s · motif : %2$s</string>
+    <string name="pairing_new_code">NOUVEAU CODE</string>
+    <string name="pairing_fix_entry">CORRIGER LA SAISIE</string>
+    <string name="pairing_attempts_left">%1$d tentatives restantes · blocage 30 s au-delà</string>
+
+    <string name="pairing_offline_title">Voiture hors ligne</string>
+    <string name="pairing_offline_body">Aucune voiture ne répond sur le réseau. Le code ne peut pas être vérifié.</string>
+    <string name="pairing_offline_check_power">Interrupteur de la voiture sur MARCHE</string>
+    <string name="pairing_offline_check_screen">Écran de la voiture allumé, code affiché</string>
+    <string name="pairing_offline_check_wifi">Téléphone sur le réseau %1$s</string>
+    <string name="pairing_search">RECHERCHER</string>
+    <string name="pairing_last_contact">dernier contact %1$s</string>
+    <string name="pairing_never">jamais</string>
 </resources>
