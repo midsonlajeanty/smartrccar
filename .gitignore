@@ -2,8 +2,10 @@
 # Generated code. Never edited by hand, never committed.
 # Python classes come from scripts/generate_proto.sh, Kotlin ones from Wire.
 # ---------------------------------------------------------------------------
-contract/smartrccar/v1/rc_pb2.py
-contract/smartrccar/v1/rc_pb2.pyi
+# A glob, not two paths: moving the .proto once already left stale generated
+# files behind that stopped being ignored and got committed.
+**/rc_pb2.py
+**/rc_pb2.pyi
 **/generated/
 
 # --- Python / uv ----------------------------------------------------------
