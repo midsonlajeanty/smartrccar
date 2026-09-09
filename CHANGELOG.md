@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.1](https://github.com/midsonlajeanty/smartrccar/compare/v0.2.0...v0.2.1) (2026-09-09)
+
+
+### Fixes
+
+* line up uv.lock with the released version ([6c3c7e7](https://github.com/midsonlajeanty/smartrccar/commit/6c3c7e7a4dd65e01c86b8b55e2e26073ac0d9509))
+
+
+### Build and dependencies
+
+* bump jvm from 2.3.21 to 2.4.10 in /gateway ([#2](https://github.com/midsonlajeanty/smartrccar/issues/2)) ([25301ff](https://github.com/midsonlajeanty/smartrccar/commit/25301ff9af422953375df6a348807fe351796b94))
+* bump plugin.spring from 2.3.21 to 2.4.10 in /gateway ([#3](https://github.com/midsonlajeanty/smartrccar/issues/3)) ([41581ac](https://github.com/midsonlajeanty/smartrccar/commit/41581ac376ecd5252a641e3a47cfe79ead71e48e))
+
 ## [0.2.0](https://github.com/midsonlajeanty/smartrccar/compare/v0.1.0...v0.2.0) (2026-09-09)
 
 
