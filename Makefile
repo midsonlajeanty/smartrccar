@@ -8,7 +8,7 @@ PY := uv run
 GATEWAY := cd gateway && ./gradlew
 CONTROLLER := cd controller && ./gradlew
 
-.PHONY: help setup proto console contract daemon pilot devstack replay \
+.PHONY: help setup hooks proto console contract daemon pilot devstack replay \
         gateway controller check selftest layers lint format test \
         test-gateway test-controller typecheck workflows clean
 
@@ -22,6 +22,9 @@ setup: ## Create the workspace virtual environment and generate the message clas
 	@uv sync
 	@$(MAKE) --no-print-directory proto
 	@$(PY) python -c "print('workspace environment ready')"
+
+hooks: ## Install the git hooks (needs lefthook)
+	@lefthook install
 
 proto: ## Generate the Python message classes from the .proto
 	@./scripts/generate_proto.sh
