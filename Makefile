@@ -10,7 +10,7 @@ CONTROLLER := cd controller && ./gradlew
 
 .PHONY: help setup proto console contract daemon pilot devstack replay \
         gateway controller check selftest layers lint format test \
-        test-gateway test-controller typecheck clean
+        test-gateway test-controller typecheck workflows clean
 
 help: ## List the available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -54,7 +54,7 @@ controller: ## Build and install the driver application on a plugged device
 
 # --- checks ---------------------------------------------------------------
 
-check: contract lint typecheck selftest test ## Everything that must pass before handing back
+check: contract lint typecheck selftest test workflows ## Everything that must pass before handing back
 
 selftest: layers ## Check the safety rules with a fake clock, no hardware
 	@$(PY) python tests/selftest.py
@@ -80,6 +80,9 @@ test-controller: ## Run the driver tests on the JVM, without an emulator
 
 typecheck: proto ## Run mypy --strict on every Python package
 	@$(PY) mypy --strict contract daemon simulator scripts tests
+
+workflows: ## Lint the GitHub Actions workflows (needs actionlint)
+	@actionlint
 
 # --- housekeeping ---------------------------------------------------------
 
