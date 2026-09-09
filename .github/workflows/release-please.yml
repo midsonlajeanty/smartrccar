@@ -21,12 +21,37 @@ jobs:
     outputs:
       released: ${{ steps.release.outputs.releases_created }}
       tag: ${{ steps.release.outputs.tag_name }}
+      pr: ${{ steps.release.outputs.pr }}
+      branch: ${{ fromJson(steps.release.outputs.pr || '{}').headBranchName }}
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
           config-file: release/config.json
           manifest-file: release/.manifest.json
+
+  # release-please bumps the version in pyproject.toml but knows nothing about
+  # uv.lock, which carries that same version and would fail `uv sync --locked`.
+  lockfile:
+    name: Refresh the lockfile
+    needs: propose
+    if: needs.propose.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.propose.outputs.branch }}
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+      - run: uv lock
+      - name: Commit it if it moved
+        run: |
+          git diff --quiet -- uv.lock && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh uv.lock for the release" -- uv.lock
+          git push
 
   artefacts:
     name: Release artefacts
