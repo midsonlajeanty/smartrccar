@@ -30,11 +30,14 @@ class ConsoleNotBuilt(SystemExit):
 
 def _served_file(path: str) -> Path:
     """Resolve a request path inside web/dist, refusing anything above it."""
-    candidate = (WEB_ROOT / path.lstrip("/")).resolve()
+    root = WEB_ROOT.resolve()
+    # Containment is checked before the path is touched: asking whether a file
+    # outside the root is a directory already answers a question we owe nobody.
+    candidate = (root / path.lstrip("/")).resolve()
+    if not candidate.is_relative_to(root):
+        raise FileNotFoundError(path)
     if candidate.is_dir():
         candidate = candidate / "index.html"
-    if not candidate.is_relative_to(WEB_ROOT.resolve()):
-        raise FileNotFoundError(path)
     return candidate
 
 
