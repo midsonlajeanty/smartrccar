@@ -23,9 +23,5 @@ updates:
     commit-message:
       prefix: build
 
-  - package-ecosystem: bun
-    directory: /simulator/web
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: build
+  # simulator/web is not listed: Dependabot reads bun.lock version 1 only, and
+  # bun 1.4 writes version 2. Its two dev dependencies are bumped by hand.
