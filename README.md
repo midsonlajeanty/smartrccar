@@ -90,6 +90,34 @@ build.
 `controller/local.properties` est propre à chaque machine : Android Studio le
 recrée, il n'est pas suivi par git.
 
+## L'intégration continue
+
+Chaque poussée et chaque pull request déclenchent quatre chantiers en
+parallèle : le contrat et le daemon (ruff, `mypy --strict`, les quinze
+contrôles de sécurité), les tests du serveur d'appairage, les tests JVM de
+l'application, et la console du banc d'essai. Ce dernier chantier reconstruit
+`simulator/web/dist` et échoue si le résultat diffère de ce qui est versionné,
+puisque c'est ce `dist` qui permet de démarrer le banc sans bun.
+
+`security.yml` fait tourner CodeQL sur les quatre langages du dépôt et relit
+les dépendances des pull requests. Il repasse tout seul le lundi matin, pour
+attraper les alertes publiées entre deux séances.
+
+Les versions viennent de release-please, qui lit les messages de commit : il
+ouvre une pull request de version, et à sa fusion il pose le tag, écrit le
+`CHANGELOG.md` et attache le jar du serveur et l'APK de l'application. Sa
+configuration est dans `release/`.
+
+Les crochets git sont gérés par lefthook :
+
+```bash
+make hooks        # une fois par machine, après avoir installé lefthook
+```
+
+Avant un commit ils passent ruff sur les fichiers Python indexés et actionlint
+sur les workflows, ils refusent un message de commit qui ne suit pas la
+convention, et avant une poussée ils rejouent `make selftest`.
+
 ## La vidéo
 
 La voiture diffuse en MJPEG sur `http://<voiture>:8081/stream`, le chemin de
