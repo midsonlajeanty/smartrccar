@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piste - Smart RC Car</title>
+  </head>
+  <body>
+    <header>
+      <h1>Piste</h1>
+      <p id="link" class="link">connexion à la voiture...</p>
+    </header>
+
+    <main>
+      <section class="grid">
+        <article class="card">
+          <span class="label">position</span>
+          <span class="value"><span id="pose">–</span></span>
+        </article>
+        <article class="card">
+          <span class="label">vitesse</span>
+          <span class="value"><span id="speed">–</span></span>
+        </article>
+        <article class="card">
+          <span class="label">distance parcourue</span>
+          <span class="value"><span id="distance">–</span></span>
+        </article>
+        <article class="card">
+          <span class="label">voiture</span>
+          <span class="value"><span id="car">–</span></span>
+        </article>
+      </section>
+
+      <canvas id="track" class="circuit"></canvas>
+
+      <p class="hint">
+        Vue de dessus. La ligne verte est le chemin réellement parcouru, les
+        points ambre sont les portes. Ajoute <code>?car=192.168.1.20</code> à
+        l'adresse pour regarder une voiture sur une autre machine.
+        <a href="./index.html">Retour au banc</a>
+      </p>
+    </main>
+
+    <script type="module" src="/src/track.ts"></script>
+  </body>
+</html>

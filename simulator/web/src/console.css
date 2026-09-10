@@ -197,3 +197,18 @@ kbd {
   border-radius: 4px;
   color: var(--ink);
 }
+
+/* The track page: one canvas, as tall as the window allows. The bench
+   already owns .track for its stick gauges, hence a name of its own. */
+.circuit {
+  width: 100%;
+  height: min(60vh, 560px);
+  border: 1px solid var(--line, #1e2028);
+  border-radius: 6px;
+  background: #0a0a0a;
+}
+
+.hint {
+  color: #8e8e88;
+  font-size: 13px;
+}

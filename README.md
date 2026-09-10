@@ -118,6 +118,31 @@ Avant un commit ils passent ruff sur les fichiers Python indexés et actionlint
 sur les workflows, ils refusent un message de commit qui ne suit pas la
 convention, et avant une poussée ils rejouent `make selftest`.
 
+## Le monde virtuel
+
+La voiture simulée n'a pas qu'une vitesse : elle a une position. Un modèle
+bicyclette lui donne un cap et une trajectoire, et deux choses en découlent :
+
+- **Sa caméra filme ce monde.** Un sol quadrillé, un couloir de portes, une
+  ligne de départ. Ce n'est pas une décoration : c'est ce qui permet de voir,
+  sur le téléphone, que le braquage demandé est bien celui que la voiture a
+  pris. La mire reste disponible avec `RC_TEST_PATTERN=1` quand c'est l'image
+  elle-même qu'on soupçonne.
+- **Elle publie sa position** sur `http://<voiture>:8081/world`, un flux SSE.
+  La position n'est pas dans `rc.proto` et n'y sera pas : une voiture réelle
+  ne sait pas où elle est, et le contrat est partagé par les trois projets.
+
+La console du banc d'essai a donc une deuxième page, `piste.html` : la
+voiture vue de dessus, les portes, et la ligne réellement parcourue.
+
+```bash
+make devstack                      # voiture, serveur et console
+open http://127.0.0.1:8000/piste.html
+```
+
+Pour regarder une voiture qui tourne sur une autre machine, ajoute son
+adresse : `piste.html?car=192.168.1.20`.
+
 ## La vidéo
 
 La voiture diffuse en MJPEG sur `http://<voiture>:8081/stream`, le chemin de
