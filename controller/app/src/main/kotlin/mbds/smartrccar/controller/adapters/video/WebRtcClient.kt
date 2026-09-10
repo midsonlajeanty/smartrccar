@@ -40,6 +40,12 @@ class WebRtcClient(context: Context, private val signaling: SignalingClient) {
     private val factory: PeerConnectionFactory
     private var peer: PeerConnection? = null
 
+    // The socket opens on OkHttp's thread and the screen closes on the main
+    // one. Without this lock the two meet inside the native peer connection,
+    // and calling into a disposed one is a segfault, not an exception.
+    private val lock = Any()
+    private var closed = false
+
     private val track = MutableStateFlow<VideoTrack?>(null)
     val remoteTrack: StateFlow<VideoTrack?> = track.asStateFlow()
 
@@ -55,6 +61,16 @@ class WebRtcClient(context: Context, private val signaling: SignalingClient) {
     }
 
     fun connect() {
+        synchronized(lock) {
+            if (closed) {
+                Log.i(TAG, "signalling opened after the screen went away, nothing to negotiate")
+                return
+            }
+            negotiate()
+        }
+    }
+
+    private fun negotiate() {
         // No STUN server: the car and the phone are on the same network, and a
         // demonstration that depends on the internet is a demonstration that
         // fails in a room without it.
@@ -88,7 +104,8 @@ class WebRtcClient(context: Context, private val signaling: SignalingClient) {
         offer()
     }
 
-    fun accept(message: JSONObject) {
+    fun accept(message: JSONObject) = synchronized(lock) {
+        if (closed) return
         when (message.optString("type")) {
             "answer" -> peer?.setRemoteDescription(
                 LoggingSdpObserver("setRemote"),
@@ -108,7 +125,9 @@ class WebRtcClient(context: Context, private val signaling: SignalingClient) {
     private fun offer() {
         val connection = peer ?: return
         connection.createOffer(object : LoggingSdpObserver("createOffer") {
-            override fun onCreateSuccess(description: SessionDescription) {
+            // Back on a WebRTC thread, so the screen may have gone in between.
+            override fun onCreateSuccess(description: SessionDescription) = synchronized(lock) {
+                if (closed) return
                 connection.setLocalDescription(LoggingSdpObserver("setLocal"), description)
                 signaling.send(
                     JSONObject().put("type", "offer").put("sdp", description.description)
@@ -117,7 +136,9 @@ class WebRtcClient(context: Context, private val signaling: SignalingClient) {
         }, MediaConstraints())
     }
 
-    fun close() {
+    fun close() = synchronized(lock) {
+        if (closed) return
+        closed = true
         track.value = null
         peer?.dispose()
         peer = null
