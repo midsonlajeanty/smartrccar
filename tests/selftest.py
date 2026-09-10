@@ -148,6 +148,24 @@ def test_stale_sequence_is_dropped() -> None:
     )
 
 
+def test_a_restarted_driver_is_heard_again() -> None:
+    controller = DriveController(session_start_ms=0)
+    controller.on_packet(encode_control(ControlCommand(seq=9000, throttle=50)), 0)
+
+    check(
+        not controller.on_packet(encode_control(ControlCommand(seq=1, throttle=0)), 100),
+        "inside the stream, a low sequence is still out of order",
+    )
+    check(
+        controller.on_packet(encode_control(ControlCommand(seq=1, throttle=0)), CUTOFF_MS),
+        "past the cutoff the stream is gone and the new one is accepted",
+    )
+    check(
+        controller.on_packet(encode_control(ControlCommand(seq=2, throttle=0)), CUTOFF_MS + 33),
+        "and the new stream keeps being accepted",
+    )
+
+
 def test_sequence_wraps_past_65535() -> None:
     controller = DriveController(session_start_ms=0)
     controller.on_packet(encode_control(ControlCommand(seq=65535, throttle=10)), 0)
@@ -310,6 +328,7 @@ TESTS: list[Callable[[], None]] = [
     test_steering_is_limited_by_speed,
     test_corrupted_packet_is_counted_and_dropped,
     test_stale_sequence_is_dropped,
+    test_a_restarted_driver_is_heard_again,
     test_sequence_wraps_past_65535,
     test_wrong_type_is_dropped,
     test_end_to_end_losing_the_driver_puts_the_car_in_safety,

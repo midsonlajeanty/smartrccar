@@ -17,7 +17,7 @@ from contract.protocol import (
     is_newer_seq,
 )
 from contract.smartrccar.v1.rc_pb2 import Telemetry
-from daemon.domain.safety import Decision, decide
+from daemon.domain.safety import CUTOFF_MS, Decision, decide
 from daemon.domain.state import CarState, DriverCommand, Setpoint, VehicleReading
 
 
@@ -40,8 +40,14 @@ class DriveController:
             self.rejected_packets += 1
             return False
 
-        if self.last_command is not None and not is_newer_seq(
-            command.seq, self.last_command.seq
+        if (
+            self.last_command is not None
+            and not is_newer_seq(command.seq, self.last_command.seq)
+            # A sequence number only orders packets inside one unbroken stream.
+            # Past the cutoff there is no stream left, and a driver whose app
+            # restarted counts from zero again: keeping the rule here would
+            # leave the car deaf until the new stream caught up.
+            and now_ms - self.last_command.received_at_ms < CUTOFF_MS
         ):
             self.rejected_packets += 1
             return False

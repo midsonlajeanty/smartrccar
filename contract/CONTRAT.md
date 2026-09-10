@@ -125,6 +125,12 @@ Elles s'appliquent des deux côtés.
 4. Numéro de séquence plus vieux que le dernier reçu → jeter (les paquets UDP
    arrivent parfois dans le désordre). La comparaison doit gérer le
    rebouclage : après 65535 vient 0, et 0 est plus récent.
+   **Exception** : au-delà du délai de coupure (300 ms sans commande valide),
+   le paquet suivant est accepté quel que soit son numéro. Un numéro de
+   séquence n'ordonne les paquets qu'à l'intérieur d'un même flux ; passé la
+   coupure il n'y a plus de flux, et un pilote dont l'application vient de
+   redémarrer recompte à partir de zéro. Sans cette exception, la voiture
+   reste sourde jusqu'à ce que le nouveau flux rattrape l'ancien.
 5. Valeurs hors bornes → ramener dans les bornes plutôt que rejeter
 
 ## 6. Sécurité côté voiture
