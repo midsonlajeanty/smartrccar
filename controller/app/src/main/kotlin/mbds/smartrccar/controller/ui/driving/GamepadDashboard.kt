@@ -84,11 +84,6 @@ fun GamepadDashboard(
             }
         }
 
-        SpeedReadout(
-            speedKmh = state.displayedSpeedKmh,
-            style = RcType.SpeedLarge,
-            modifier = Modifier.align(Alignment.Center),
-        )
 
         Column(
             modifier = Modifier
@@ -112,6 +107,13 @@ fun GamepadDashboard(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            // Big, but off the road: the middle of the image is what the driver
+            // steers by, and a number sitting on it cannot be steered around.
+            SpeedReadout(
+                speedKmh = state.displayedSpeedKmh,
+                style = RcType.SpeedLarge,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
             Text(
                 text = stringResource(R.string.gamepad_latency, state.latencyMs ?: 0),
                 style = RcType.Telemetry,
