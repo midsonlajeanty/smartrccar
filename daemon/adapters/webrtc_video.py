@@ -12,6 +12,7 @@ is the fifty times a second that keep the car alive, not the picture.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import fractions
 import json
 import logging
@@ -102,9 +103,13 @@ class WebRtcPublisher:
 
     def stop(self) -> None:
         loop = self._loop
-        if loop is not None:
-            loop.call_soon_threadsafe(loop.stop)
         self._loop = None
+        if loop is None or loop.is_closed():
+            return
+        # The serving thread closes the loop when it ends on its own, so this
+        # can arrive after the fact. Racing it must not raise.
+        with contextlib.suppress(RuntimeError):
+            loop.call_soon_threadsafe(loop.stop)
 
     def _run(self, session_id: str) -> None:
         loop = asyncio.new_event_loop()

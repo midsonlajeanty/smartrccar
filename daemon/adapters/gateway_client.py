@@ -119,7 +119,12 @@ class GatewayClient:
         # which signalling room to join for the video.
         session = answer.get("sessionId")
         if isinstance(session, str) and session and self._on_session is not None:
-            self._on_session(session)
+            # This thread is the car's only voice. A video that fails to start
+            # must cost the picture, never the announcement.
+            try:
+                self._on_session(session)
+            except Exception:
+                logger.exception("could not join the video session %s", session)
 
     def _post(self, path: str, body: dict[str, object]) -> dict[str, object] | None:
         request = urllib.request.Request(
