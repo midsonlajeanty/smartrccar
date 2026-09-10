@@ -1,11 +1,5 @@
-# Smart RC Car, hosted: a car that exists only in software, and a bench to
-# drive it from. Two browser windows are enough, no phone and no hardware.
-#
-#   /            the bench, drives with the keyboard
-#   /piste.html  the same car seen from above, with the line it has driven
 
 services:
-  # Coolify assigns the domains itself; nothing here claims one.
   gateway:
     build:
       context: .

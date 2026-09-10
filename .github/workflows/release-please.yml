@@ -30,8 +30,6 @@ jobs:
           config-file: release/config.json
           manifest-file: release/.manifest.json
 
-  # release-please bumps the version in pyproject.toml but knows nothing about
-  # uv.lock, which carries that same version and would fail `uv sync --locked`.
   lockfile:
     name: Refresh the lockfile
     needs: propose

@@ -1,7 +1,5 @@
 name: Release artefacts
 
-# Reusable: release-please calls it once the release commit is tagged, because a
-# tag pushed with GITHUB_TOKEN starts no workflow of its own.
 on:
   workflow_call:
     inputs:
@@ -35,8 +33,6 @@ jobs:
         run: ./gradlew bootJar
         working-directory: gateway
 
-      # Debug, not release: signing needs a key none of the three of us holds, and
-      # the demonstration is installed by hand anyway.
       - name: Build the driver application
         run: ./gradlew assembleDebug
         working-directory: controller

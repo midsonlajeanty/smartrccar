@@ -1,6 +1,3 @@
-# Smart RC Car - one entry point for every command of the project.
-# Run `make` alone to list the targets.
-
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
@@ -16,8 +13,6 @@ help: ## List the available targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
 		| awk -F':.*?## ' '{printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
-# --- setup ----------------------------------------------------------------
-
 setup: ## Create the workspace virtual environment and generate the message classes
 	@uv sync
 	@$(MAKE) --no-print-directory proto
@@ -31,8 +26,6 @@ proto: ## Generate the Python message classes from the .proto
 
 console: ## Rebuild the web console (needs bun); dist/ is committed
 	@cd simulator/web && bun install --frozen-lockfile && bun run build
-
-# --- run ------------------------------------------------------------------
 
 contract: proto ## Check the envelope and rewrite contract/vectors.json
 	@$(PY) python contract/protocol.py
@@ -54,8 +47,6 @@ gateway: ## Run the pairing server on port 8080
 
 controller: ## Build and install the driver application on a plugged device
 	@$(CONTROLLER) installDebug
-
-# --- checks ---------------------------------------------------------------
 
 check: contract lint typecheck selftest test workflows ## Everything that must pass before handing back
 
@@ -86,8 +77,6 @@ typecheck: proto ## Run mypy --strict on every Python package
 
 workflows: ## Lint the GitHub Actions workflows (needs actionlint)
 	@actionlint
-
-# --- housekeeping ---------------------------------------------------------
 
 clean: ## Remove the generated code and the build directories
 	@rm -f contract/smartrccar/v1/rc_pb2.py contract/smartrccar/v1/rc_pb2.pyi

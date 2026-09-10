@@ -1,4 +1,3 @@
-# Hooks run what CI runs, only on what is staged, so a red build is caught here.
 pre-commit:
   parallel: true
   commands:
