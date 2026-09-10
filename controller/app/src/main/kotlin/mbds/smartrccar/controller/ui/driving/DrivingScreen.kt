@@ -17,14 +17,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import mbds.smartrccar.controller.R
 import mbds.smartrccar.controller.domain.LinkQuality
-import mbds.smartrccar.controller.ui.components.BandEdge
 import mbds.smartrccar.controller.ui.components.BottomVeil
 import mbds.smartrccar.controller.ui.components.Cartouche
-import mbds.smartrccar.controller.ui.components.ControlAxis
-import mbds.smartrccar.controller.ui.components.ControlMode
-import mbds.smartrccar.controller.ui.components.ControlPad
+import mbds.smartrccar.controller.ui.components.Joystick
+import mbds.smartrccar.controller.ui.components.PedalStack
+import mbds.smartrccar.controller.ui.components.StopButton
 import mbds.smartrccar.controller.ui.components.RearmSteps
-import mbds.smartrccar.controller.ui.components.StopBand
 import mbds.smartrccar.controller.ui.components.TopBanner
 import mbds.smartrccar.controller.ui.components.TopVeil
 import mbds.smartrccar.controller.ui.components.hatched
@@ -35,7 +33,8 @@ import mbds.smartrccar.controller.ui.theme.RcDimen
 /** What the driving screen sends back up. */
 data class DrivingActions(
     val onSteering: (Float) -> Unit = {},
-    val onThrottle: (Float) -> Unit = {},
+    val onAccelerate: (Float) -> Unit = {},
+    val onReverse: (Float) -> Unit = {},
     val onEmergencyStop: () -> Unit = {},
 )
 
@@ -76,9 +75,8 @@ fun DrivingScreen(
         TopVeil()
         BottomVeil()
 
-        // Inset by the stop bands: the banner must not slide underneath them.
         TopBanner(
-            modifier = Modifier.padding(horizontal = RcDimen.StopBandWidth),
+            modifier = Modifier,
             speedKmh = state.displayedSpeedKmh,
             batteryPercent = state.batteryPercent,
             state = state.pill,
@@ -87,59 +85,37 @@ fun DrivingScreen(
             slowingDown = state.slowingDown,
         )
 
-        StopBand(
-            edge = BandEdge.LEFT,
-            modifier = Modifier.align(Alignment.CenterStart),
-            onEmergencyStop = actions.onEmergencyStop,
-        )
-        StopBand(
-            edge = BandEdge.RIGHT,
-            modifier = Modifier.align(Alignment.CenterEnd),
-            onEmergencyStop = actions.onEmergencyStop,
+        Joystick(
+            value = state.steeringPercent / 100f,
+            enabled = state.alert != DrivingAlert.EMERGENCY_STOP,
+            onValueChange = actions.onSteering,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 28.dp, bottom = 24.dp),
         )
 
-        ControlPad(
-            axis = ControlAxis.STEERING,
-            label = stringResource(steeringLabel(state)),
-            mode = steeringMode(state),
-            onValueChange = actions.onSteering,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 40.dp),
+        PedalStack(
+            accelerate = state.acceleratorFraction,
+            reverse = state.reverseFraction,
+            enabled = state.alert != DrivingAlert.EMERGENCY_STOP,
+            onAccelerate = actions.onAccelerate,
+            onReverse = actions.onReverse,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 28.dp, bottom = 24.dp),
         )
-        ControlPad(
-            axis = ControlAxis.THROTTLE,
-            label = stringResource(throttleLabel(state)),
-            mode = throttleMode(state),
-            onValueChange = actions.onThrottle,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 40.dp),
+
+        // Between the two thumbs, reachable by either, and never where one of
+        // them already rests.
+        StopButton(
+            onEmergencyStop = actions.onEmergencyStop,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 24.dp),
         )
 
         Alert(state = state, modifier = Modifier.align(Alignment.Center))
     }
-}
-
-private fun steeringLabel(state: DrivingUiState) = when (state.alert) {
-    DrivingAlert.DEGRADED -> R.string.degraded_steering
-    DrivingAlert.EMERGENCY_STOP -> R.string.estop_steering_free
-    else -> R.string.label_steering
-}
-
-private fun throttleLabel(state: DrivingUiState) = when (state.alert) {
-    DrivingAlert.DEGRADED -> R.string.degraded_control
-    DrivingAlert.LOW_BATTERY -> R.string.low_battery_control
-    DrivingAlert.EMERGENCY_STOP -> R.string.estop_locked
-    else -> R.string.label_throttle
-}
-
-private fun steeringMode(state: DrivingUiState): ControlMode = when (state.alert) {
-    DrivingAlert.DEGRADED, DrivingAlert.LOST -> ControlMode.Ignored
-    else -> ControlMode.Obeying
-}
-
-private fun throttleMode(state: DrivingUiState): ControlMode = when {
-    state.alert == DrivingAlert.EMERGENCY_STOP -> ControlMode.Locked
-    state.alert == DrivingAlert.DEGRADED || state.alert == DrivingAlert.LOST -> ControlMode.Ignored
-    state.throttleCeiling < 1f -> ControlMode.Limited(state.throttleCeiling)
-    else -> ControlMode.Obeying
 }
 
 @Composable

@@ -27,6 +27,8 @@ data class DrivingUiState(
     val droppedFrames: Int = 0,
     val steeringPercent: Int = 0,
     val throttlePercent: Int = 0,
+    val acceleratorFraction: Float = 0f,
+    val reverseFraction: Float = 0f,
     val link: LinkQuality = LinkQuality.NEVER_CONNECTED,
     val emergencyStop: Boolean = false,
     val rearmReady: Boolean = false,

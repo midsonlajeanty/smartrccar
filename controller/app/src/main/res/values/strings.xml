@@ -9,7 +9,9 @@
     <string name="speed_unknown">- -</string>
     <string name="label_steering">DIRECTION</string>
     <string name="label_throttle">ACCÉL.</string>
-    <string name="label_stop_band">ARRÊT ▸ BALAYER AU BORD</string>
+    <string name="label_stop">ARRÊT</string>
+    <string name="label_accelerate">GAZ</string>
+    <string name="label_reverse">MAR. AR.</string>
     <string name="telemetry_line">%1$d ms · %2$d perdus</string>
     <string name="telemetry_none">AUCUNE MESURE</string>
 

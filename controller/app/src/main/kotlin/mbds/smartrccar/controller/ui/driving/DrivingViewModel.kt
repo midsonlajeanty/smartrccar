@@ -53,7 +53,18 @@ class DrivingViewModel @Inject constructor(
 
     fun steer(fraction: Float) = touch.steer(fraction)
 
-    fun accelerate(fraction: Float) = touch.accelerate(fraction)
+    fun accelerate(fraction: Float) = pedals(fraction, screen.value.reverseFraction)
+
+    fun reverse(fraction: Float) = pedals(screen.value.acceleratorFraction, fraction)
+
+    private fun pedals(accelerator: Float, reverse: Float) {
+        screen.value = screen.value.copy(
+            acceleratorFraction = accelerator,
+            reverseFraction = reverse,
+        )
+        // Reverse wins: two thumbs down must not creep forwards.
+        touch.accelerate(if (reverse > 0f) -reverse else accelerator)
+    }
 
     fun emergencyStop() = touch.emergencyStop()
 

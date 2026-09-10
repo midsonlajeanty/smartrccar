@@ -11,17 +11,12 @@ import androidx.compose.ui.unit.dp
  */
 object RcDimen {
     /** Steering and throttle zones, one under each thumb. */
-    val ControlZoneWidth = 300.dp
-    val ControlZoneHeight = 260.dp
 
     /** The stop band running down each outer edge. */
-    val StopBandWidth = 34.dp
 
     /** Thumb travel for full lock, either side of the contact point. */
-    val SteeringTravel = 62.dp
 
     /** Thumb travel for full throttle, upward from the contact point. */
-    val ThrottleTravel = 78.dp
 
     /** The middle of the image carries no interactive element. */
     val FreeCentre = 280.dp
@@ -45,7 +40,17 @@ object RcDimen {
     val HatchGap = 9.dp
 
     /** The stop band is denser than the rest: 7 dp on, 7 dp off. */
-    val BandStripe = 7.dp
+
+    /** The steering joystick: the ring the thumb rests in, and its knob. */
+    val JoystickSize = 168.dp
+    val JoystickKnob = 62.dp
+
+    /** The pedals, sized for a thumb rather than for a cursor. */
+    val PedalWidth = 96.dp
+    val PedalHeight = 172.dp
+    val ReversePedalHeight = 64.dp
+
+    val StopButtonSize = 76.dp
 }
 
 /** Timings. No loop, no blinking, no movement in the middle of the image. */

@@ -122,7 +122,8 @@ private fun ControllerApp(gamepad: GamepadInputSource) {
         },
         actions = DrivingActions(
             onSteering = driving::steer,
-            onThrottle = driving::accelerate,
+            onAccelerate = driving::accelerate,
+            onReverse = driving::reverse,
             onEmergencyStop = driving::emergencyStop,
         ),
     )
