@@ -53,10 +53,18 @@ class GamepadMapping(val throttleAxes: ThrottleAxes, deadZone: Float) {
 
     fun steering(x: Float): Int = percent(live(x))
 
-    fun throttle(forward: Float, reverse: Float): Int =
+    /**
+     * Triggers and left stick both accelerate, and the one pushed further wins.
+     * A thumb resting on the stick therefore never fights a squeezed trigger.
+     */
+    fun throttle(forward: Float, reverse: Float, stickY: Float): Int {
+        // Zero when the pad has no triggers: forward and reverse are then the
+        // same stick axis, and the stick term below carries the whole command.
+        val triggers = live(forward) - live(reverse)
         // A stick pushed forward reads negative on Android. The car disagrees.
-        if (throttleAxes.bipolar) percent(-live(forward))
-        else percent(live(forward) - live(reverse))
+        val stick = -live(stickY)
+        return percent(if (abs(stick) > abs(triggers)) stick else triggers)
+    }
 
     private fun live(value: Float): Float = if (abs(value) < deadZone) 0f else value
 

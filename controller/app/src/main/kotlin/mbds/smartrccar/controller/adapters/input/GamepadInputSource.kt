@@ -104,7 +104,13 @@ class GamepadInputSource(
         val axes = active.mapping.throttleAxes
         current.value = current.value
             .steered(active.mapping.steering(event.read(GamepadAxis.LeftStickX)))
-            .throttled(active.mapping.throttle(event.read(axes.forward), event.read(axes.reverse)))
+            .throttled(
+                active.mapping.throttle(
+                    forward = event.read(axes.forward),
+                    reverse = event.read(axes.reverse),
+                    stickY = event.read(GamepadAxis.LeftStickY),
+                )
+            )
         pushDirection(event.direction())
         return true
     }

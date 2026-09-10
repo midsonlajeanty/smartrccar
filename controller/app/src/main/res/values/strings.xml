@@ -52,6 +52,10 @@
     <string name="gamepad_stop_hint">ARRÊT = L1 + R1</string>
     <string name="gamepad_rearm_release">RELÂCHE LES GÂCHETTES</string>
     <string name="gamepad_rearm_press">APPUIE SUR OPTIONS POUR RÉARMER</string>
+    <string name="gamepad_legend_throttle">R2 AVANCER · L2 RECULER</string>
+    <string name="gamepad_legend_stick">STICK GAUCHE · DIRIGER ET ACCÉLÉRER</string>
+    <string name="gamepad_legend_buttons">CARRÉ KLAXON · TRIANGLE PHARES</string>
+    <string name="gamepad_legend_rearm">OPTIONS · RÉARMER APRÈS UN ARRÊT</string>
     <string name="gamepad_touch_disabled">COMMANDES TACTILES DÉSACTIVÉES</string>
     <string name="gamepad_steering">BRAQUAGE %1$d°</string>
     <string name="gamepad_throttle">GAZ %1$d %%</string>

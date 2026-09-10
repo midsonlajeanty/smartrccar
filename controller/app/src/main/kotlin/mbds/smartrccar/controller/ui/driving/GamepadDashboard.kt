@@ -73,6 +73,7 @@ fun GamepadDashboard(
                     style = RcType.Telemetry,
                     color = RcColor.Muted,
                 )
+                ControlLegend(modifier = Modifier.padding(top = 6.dp))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -168,5 +169,40 @@ private fun GamepadDashboardPreview() {
                 throttlePercent = 74,
             ),
         )
+    }
+}
+
+/**
+ * What each control does, spelled out.
+ *
+ * A driver who has never held a pad should not have to guess, and on the day
+ * of the defence the person holding it will not be the one who wrote this.
+ */
+@Composable
+private fun ControlLegend(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        listOf(
+            R.string.gamepad_legend_throttle,
+            R.string.gamepad_legend_stick,
+            R.string.gamepad_legend_buttons,
+            R.string.gamepad_legend_rearm,
+        ).forEach { line ->
+            Text(
+                text = stringResource(line),
+                style = RcType.Telemetry,
+                color = RcColor.Muted,
+            )
+        }
+    }
+}
+
+@Preview(name = "Manette — légende des commandes", widthDp = 420, heightDp = 120)
+@Composable
+private fun ControlLegendPreview() {
+    PreviewFrame {
+        ControlLegend()
     }
 }

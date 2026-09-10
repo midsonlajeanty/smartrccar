@@ -58,7 +58,7 @@ class GamepadMappingTest {
     @Test
     fun `a stick at rest asks for nothing`() {
         assertEquals(0, triggers.steering(0.04f))
-        assertEquals(0, triggers.throttle(forward = 0.03f, reverse = 0.02f))
+        assertEquals(0, triggers.throttle(forward = 0.03f, reverse = 0.02f, stickY = 0.04f))
     }
 
     @Test
@@ -75,19 +75,36 @@ class GamepadMappingTest {
 
     @Test
     fun `both triggers held cancel each other out`() {
-        assertEquals(0, triggers.throttle(forward = 0.8f, reverse = 0.8f))
+        assertEquals(0, triggers.throttle(forward = 0.8f, reverse = 0.8f, stickY = 0f))
     }
 
     @Test
     fun `the left trigger reverses`() {
-        assertEquals(-70, triggers.throttle(forward = 0f, reverse = 0.7f))
+        assertEquals(-70, triggers.throttle(forward = 0f, reverse = 0.7f, stickY = 0f))
     }
 
     @Test
     fun `a stick pushed forward accelerates although android reads it negative`() {
+        assertEquals(100, triggers.throttle(forward = 0f, reverse = 0f, stickY = -1f))
+        assertEquals(-100, triggers.throttle(forward = 0f, reverse = 0f, stickY = 1f))
+    }
+
+    @Test
+    fun `a pad without triggers drives on its stick alone`() {
         val stick = GamepadMapping(ThrottleAxes.STICK, deadZone = 0.1f)
-        assertEquals(100, stick.throttle(forward = -1f, reverse = -1f))
-        assertEquals(-100, stick.throttle(forward = 1f, reverse = 1f))
+        assertEquals(100, stick.throttle(forward = -1f, reverse = -1f, stickY = -1f))
+        assertEquals(-60, stick.throttle(forward = 0.6f, reverse = 0.6f, stickY = 0.6f))
+    }
+
+    @Test
+    fun `the control pushed further is the one that is obeyed`() {
+        assertEquals(80, triggers.throttle(forward = 0.8f, reverse = 0f, stickY = -0.3f))
+        assertEquals(90, triggers.throttle(forward = 0.3f, reverse = 0f, stickY = -0.9f))
+    }
+
+    @Test
+    fun `a thumb resting on the stick does not fight the trigger`() {
+        assertEquals(70, triggers.throttle(forward = 0.7f, reverse = 0f, stickY = 0.05f))
     }
 
     @Test
