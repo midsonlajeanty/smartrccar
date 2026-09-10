@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -51,13 +53,18 @@ fun DrivingScreen(
     actions: DrivingActions = DrivingActions(),
     video: @Composable () -> Unit = { VideoPlaceholder() },
 ) {
+    // The picture keeps its identity when a pad arrives and the layout changes
+    // underneath it. Rebuilding it would renegotiate WebRTC and blank the image
+    // at the very moment the driver just took the controls.
+    val picture = remember(video) { movableContentOf { video() } }
+
     if (state.gamepadName != null) {
-        GamepadDashboard(state = state, modifier = modifier, video = video)
+        GamepadDashboard(state = state, modifier = modifier, video = picture)
         return
     }
 
     Box(modifier = modifier.fillMaxSize().background(RcColor.Ink)) {
-        video()
+        picture()
 
         // Losing the link removes light, never adds it: the doubt is shown by
         // darkening the image, and by a hatched frame that reads in grey scale.
