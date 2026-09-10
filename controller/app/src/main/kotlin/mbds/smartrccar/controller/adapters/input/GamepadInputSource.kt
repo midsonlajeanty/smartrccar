@@ -31,6 +31,8 @@ private const val NAV_THRESHOLD = 0.6f
 private val AXIS_IDS = mapOf(
     GamepadAxis.LeftStickX to MotionEvent.AXIS_X,
     GamepadAxis.LeftStickY to MotionEvent.AXIS_Y,
+    GamepadAxis.RightStickX to MotionEvent.AXIS_Z,
+    GamepadAxis.RightStickY to MotionEvent.AXIS_RZ,
     GamepadAxis.LeftTrigger to MotionEvent.AXIS_LTRIGGER,
     GamepadAxis.RightTrigger to MotionEvent.AXIS_RTRIGGER,
     GamepadAxis.Brake to MotionEvent.AXIS_BRAKE,
@@ -108,7 +110,7 @@ class GamepadInputSource(
                 active.mapping.throttle(
                     forward = event.read(axes.forward),
                     reverse = event.read(axes.reverse),
-                    stickY = event.read(GamepadAxis.LeftStickY),
+                    stickY = event.read(axes.stick),
                 )
             )
         pushDirection(event.direction())

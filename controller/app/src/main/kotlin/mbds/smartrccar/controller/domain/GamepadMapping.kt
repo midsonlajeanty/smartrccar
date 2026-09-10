@@ -7,6 +7,8 @@ import kotlin.math.roundToInt
 enum class GamepadAxis {
     LeftStickX,
     LeftStickY,
+    RightStickX,
+    RightStickY,
     LeftTrigger,
     RightTrigger,
     Brake,
@@ -26,11 +28,16 @@ enum class GamepadAxis {
 data class ThrottleAxes(
     val forward: GamepadAxis,
     val reverse: GamepadAxis,
-    val bipolar: Boolean = false,
+    /** The stick a thumb pushes to accelerate, never the one that steers. */
+    val stick: GamepadAxis = GamepadAxis.RightStickY,
 ) {
     companion object {
-        /** The last resort, because every pad has a left stick. */
-        val STICK = ThrottleAxes(GamepadAxis.LeftStickY, GamepadAxis.LeftStickY, bipolar = true)
+        /**
+         * No trigger pair: the same axis on both sides, so the trigger term
+         * cancels to nothing and the stick carries the whole command.
+         */
+        private val NO_TRIGGERS =
+            ThrottleAxes(GamepadAxis.LeftStickY, GamepadAxis.LeftStickY)
 
         private val PAIRS = listOf(
             ThrottleAxes(GamepadAxis.RightTrigger, GamepadAxis.LeftTrigger),
@@ -38,8 +45,18 @@ data class ThrottleAxes(
             ThrottleAxes(GamepadAxis.RY, GamepadAxis.RX),
         )
 
-        fun of(available: Set<GamepadAxis>): ThrottleAxes =
-            PAIRS.firstOrNull { it.forward in available && it.reverse in available } ?: STICK
+        fun of(available: Set<GamepadAxis>): ThrottleAxes {
+            val triggers =
+                PAIRS.firstOrNull { it.forward in available && it.reverse in available }
+                    ?: NO_TRIGGERS
+            // Steering owns the left stick. Accelerating on the same one makes
+            // every turn a nudge on the throttle, so the right stick is used
+            // whenever the pad has one.
+            val stick =
+                if (GamepadAxis.RightStickY in available) GamepadAxis.RightStickY
+                else GamepadAxis.LeftStickY
+            return triggers.copy(stick = stick)
+        }
     }
 }
 
@@ -54,12 +71,12 @@ class GamepadMapping(val throttleAxes: ThrottleAxes, deadZone: Float) {
     fun steering(x: Float): Int = percent(live(x))
 
     /**
-     * Triggers and left stick both accelerate, and the one pushed further wins.
-     * A thumb resting on the stick therefore never fights a squeezed trigger.
+     * Triggers and stick both accelerate, and the one pushed further wins. A
+     * thumb resting on the stick therefore never fights a squeezed trigger.
      */
     fun throttle(forward: Float, reverse: Float, stickY: Float): Int {
         // Zero when the pad has no triggers: forward and reverse are then the
-        // same stick axis, and the stick term below carries the whole command.
+        // same axis, and the stick term below carries the whole command.
         val triggers = live(forward) - live(reverse)
         // A stick pushed forward reads negative on Android. The car disagrees.
         val stick = -live(stickY)

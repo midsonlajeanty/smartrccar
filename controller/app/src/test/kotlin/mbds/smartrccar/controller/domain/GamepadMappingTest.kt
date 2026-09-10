@@ -39,15 +39,28 @@ class ThrottleAxesTest {
     }
 
     @Test
-    fun `a pad without triggers still drives on its stick`() {
+    fun `the right stick accelerates whenever the pad has one`() {
+        val axes = ThrottleAxes.of(
+            setOf(
+                GamepadAxis.LeftStickX,
+                GamepadAxis.RightStickY,
+                GamepadAxis.LeftTrigger,
+                GamepadAxis.RightTrigger,
+            )
+        )
+        assertEquals(GamepadAxis.RightStickY, axes.stick)
+    }
+
+    @Test
+    fun `without a right stick the left one has to do both`() {
         val axes = ThrottleAxes.of(setOf(GamepadAxis.LeftStickX, GamepadAxis.LeftStickY))
-        assertEquals(ThrottleAxes.STICK, axes)
-        assertTrue(axes.bipolar)
+        assertEquals(GamepadAxis.LeftStickY, axes.stick)
     }
 
     @Test
     fun `half a pair is not a pair`() {
-        assertEquals(ThrottleAxes.STICK, ThrottleAxes.of(setOf(GamepadAxis.RightTrigger)))
+        val axes = ThrottleAxes.of(setOf(GamepadAxis.RightTrigger, GamepadAxis.LeftStickY))
+        assertTrue(axes.forward == axes.reverse, "no trigger pair means no trigger term")
     }
 }
 
@@ -91,7 +104,8 @@ class GamepadMappingTest {
 
     @Test
     fun `a pad without triggers drives on its stick alone`() {
-        val stick = GamepadMapping(ThrottleAxes.STICK, deadZone = 0.1f)
+        val axes = ThrottleAxes.of(setOf(GamepadAxis.LeftStickX, GamepadAxis.LeftStickY))
+        val stick = GamepadMapping(axes, deadZone = 0.1f)
         assertEquals(100, stick.throttle(forward = -1f, reverse = -1f, stickY = -1f))
         assertEquals(-60, stick.throttle(forward = 0.6f, reverse = 0.6f, stickY = 0.6f))
     }
