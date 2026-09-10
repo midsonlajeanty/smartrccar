@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import mbds.smartrccar.controller.R
 import mbds.smartrccar.controller.domain.LinkQuality
 import mbds.smartrccar.controller.ui.components.BottomVeil
+import mbds.smartrccar.controller.ui.components.Command
+import mbds.smartrccar.controller.ui.components.CommandSheet
+import mbds.smartrccar.controller.ui.components.HelpButton
 import mbds.smartrccar.controller.ui.components.SpeedReadout
 import mbds.smartrccar.controller.ui.components.StatePill
 import mbds.smartrccar.controller.ui.components.TopVeil
@@ -45,6 +52,8 @@ fun GamepadDashboard(
     modifier: Modifier = Modifier,
     video: @Composable () -> Unit = { VideoPlaceholder() },
 ) {
+    var showCommands by remember { mutableStateOf(false) }
+
     Box(modifier = modifier.fillMaxSize().background(RcColor.Ink)) {
         video()
         TopVeil()
@@ -61,24 +70,21 @@ fun GamepadDashboard(
                     style = RcType.Label,
                     color = RcColor.Paper,
                 )
-                Text(
-                    text = stringResource(
-                        if (state.emergencyStop) rearmHint(state) else R.string.gamepad_stop_hint
-                    ),
-                    style = RcType.Value,
-                    color = RcColor.Red,
-                )
-                Text(
-                    text = stringResource(R.string.gamepad_touch_disabled),
-                    style = RcType.Telemetry,
-                    color = RcColor.Muted,
-                )
-                ControlLegend(modifier = Modifier.padding(top = 6.dp))
+                // The stop shortcut is only worth screen space once it has been
+                // used: until then it lives behind the question mark.
+                if (state.emergencyStop) {
+                    Text(
+                        text = stringResource(rearmHint(state)),
+                        style = RcType.Value,
+                        color = RcColor.Red,
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                HelpButton(open = showCommands, onToggle = { showCommands = !showCommands })
                 BatteryGauge(percent = state.batteryPercent)
                 StatePill(state = state.pill)
             }
@@ -132,6 +138,10 @@ fun GamepadDashboard(
                 color = RcColor.Paper,
             )
         }
+
+        if (showCommands) {
+            CommandSheet(commands = padCommands(), onDismiss = { showCommands = false })
+        }
     }
 }
 
@@ -174,37 +184,15 @@ private fun GamepadDashboardPreview() {
     }
 }
 
-/**
- * What each control does, spelled out.
- *
- * A driver who has never held a pad should not have to guess, and on the day
- * of the defence the person holding it will not be the one who wrote this.
- */
+/** What the pad does, in the order a driver needs it. */
 @Composable
-private fun ControlLegend(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        listOf(
-            R.string.gamepad_legend_throttle,
-            R.string.gamepad_legend_stick,
-            R.string.gamepad_legend_buttons,
-            R.string.gamepad_legend_rearm,
-        ).forEach { line ->
-            Text(
-                text = stringResource(line),
-                style = RcType.Telemetry,
-                color = RcColor.Muted,
-            )
-        }
-    }
-}
-
-@Preview(name = "Manette — légende des commandes", widthDp = 420, heightDp = 120)
-@Composable
-private fun ControlLegendPreview() {
-    PreviewFrame {
-        ControlLegend()
-    }
-}
+private fun padCommands(): List<Command> = listOf(
+    Command(stringResource(R.string.command_triggers), stringResource(R.string.command_triggers_meaning)),
+    Command(stringResource(R.string.command_left_stick), stringResource(R.string.command_left_stick_meaning)),
+    Command(stringResource(R.string.command_right_stick), stringResource(R.string.command_right_stick_meaning)),
+    Command(stringResource(R.string.command_square), stringResource(R.string.command_square_meaning)),
+    Command(stringResource(R.string.command_triangle), stringResource(R.string.command_triangle_meaning)),
+    Command(stringResource(R.string.command_shoulders), stringResource(R.string.command_shoulders_meaning)),
+    Command(stringResource(R.string.command_options), stringResource(R.string.command_options_meaning)),
+    Command(stringResource(R.string.command_touch), stringResource(R.string.command_touch_meaning)),
+)
