@@ -127,29 +127,43 @@ class WebRtcPublisher:
         logger.info("waiting for the driver on %s", url)
 
         async with websockets.connect(url) as socket:
-            peer = RTCPeerConnection()
-            peer.addTrack(SourceTrack(self._video, self._fps))
-
-            @peer.on("icecandidate")
-            async def on_candidate(candidate: RTCIceCandidate | None) -> None:
-                if candidate is None:
-                    return
-                await socket.send(
-                    json.dumps(
-                        {
-                            "type": "ice",
-                            "candidate": candidate_to_sdp(candidate),
-                            "sdpMid": candidate.sdpMid,
-                            "sdpMLineIndex": candidate.sdpMLineIndex,
-                        }
-                    )
-                )
-
+            peer: RTCPeerConnection | None = None
             try:
                 async for raw in socket:
-                    await self._handle(peer, socket, json.loads(raw))
+                    message: dict[str, object] = json.loads(raw)
+                    # A driver whose application restarted keeps the same session
+                    # and offers again. The previous connection is dead by then,
+                    # and a closed one refuses every offer that follows it.
+                    if message.get("type") == "offer":
+                        if peer is not None:
+                            await peer.close()
+                        peer = self._new_peer(socket)
+                    if peer is not None:
+                        await self._handle(peer, socket, message)
             finally:
-                await peer.close()
+                if peer is not None:
+                    await peer.close()
+
+    def _new_peer(self, socket: websockets.ClientConnection) -> RTCPeerConnection:
+        peer = RTCPeerConnection()
+        peer.addTrack(SourceTrack(self._video, self._fps))
+
+        @peer.on("icecandidate")
+        async def on_candidate(candidate: RTCIceCandidate | None) -> None:
+            if candidate is None:
+                return
+            await socket.send(
+                json.dumps(
+                    {
+                        "type": "ice",
+                        "candidate": candidate_to_sdp(candidate),
+                        "sdpMid": candidate.sdpMid,
+                        "sdpMLineIndex": candidate.sdpMLineIndex,
+                    }
+                )
+            )
+
+        return peer
 
     async def _handle(
         self,
