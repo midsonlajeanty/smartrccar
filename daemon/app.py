@@ -11,6 +11,7 @@ from types import FrameType
 from daemon.adapters.gateway_client import Announcement, GatewayClient, local_address
 from daemon.adapters.mjpeg_server import MjpegServer
 from daemon.adapters.sim_driver import SimDriver
+from daemon.adapters.sim_world import GATES
 from daemon.adapters.system_clock import SystemClock
 from daemon.adapters.test_pattern_video import TestPatternVideo
 from daemon.adapters.udp_command_source import UdpCommandSource
@@ -45,6 +46,27 @@ def build_video(kind: DriverKind, driver: HardwareDriver) -> VideoSource:
     return TestPatternVideo()
 
 
+def build_world_snapshot(driver: HardwareDriver) -> Callable[[], dict[str, object]] | None:
+    """What the bench draws: where the car is, and where it has been."""
+    if not isinstance(driver, SimDriver):
+        return None
+
+    def snapshot() -> dict[str, object]:
+        pose = driver.pose
+        reading = driver.read()
+        return {
+            "x": round(pose.x_m, 3),
+            "y": round(pose.y_m, 3),
+            "heading": round(pose.heading_deg, 1),
+            "speedCms": reading.speed_cms,
+            "batteryMv": reading.battery_mv,
+            "trail": [[round(x, 2), round(y, 2)] for x, y in driver.trail],
+            "gates": [[x, y] for x, y in GATES],
+        }
+
+    return snapshot
+
+
 def build_gateway_client(
     config: Config, on_session: Callable[[str], None] | None
 ) -> GatewayClient | None:
@@ -71,7 +93,13 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     stream = None
     publisher = None
     if video is not None:
-        stream = MjpegServer(config.bind_host, config.video_port, video, config.video_fps)
+        stream = MjpegServer(
+            config.bind_host,
+            config.video_port,
+            video,
+            config.video_fps,
+            build_world_snapshot(driver),
+        )
         stream.start()
         if config.signaling_url:
             publisher = WebRtcPublisher(config.signaling_url, video, config.video_fps)

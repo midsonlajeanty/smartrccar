@@ -14,7 +14,7 @@ import math
 from PIL import Image, ImageDraw
 
 from daemon.adapters.sim_driver import SimDriver
-from daemon.adapters.sim_world import Pose
+from daemon.adapters.sim_world import GATES, Pose
 
 WIDTH = 640
 HEIGHT = 360
@@ -36,12 +36,6 @@ HORIZON = (70, 74, 86)
 GRID_HALF_M = 24
 GRID_STEP_M = 2
 SEGMENT_M = 1.0
-
-# A corridor of gates, so a driver has something to aim at and a viewer can
-# tell a straight line from a drift.
-GATES: tuple[tuple[float, float], ...] = tuple(
-    (x, side * 1.6) for x in (4, 8, 12, 16, 20, 24, 28) for side in (-1, 1)
-)
 
 
 class WorldVideo:

@@ -17,6 +17,12 @@ FULL_LOCK_RAD = math.radians(30)
 TRAIL_POINTS = 600
 TRAIL_STEP_M = 0.15
 
+# A corridor of gates, so a driver has something to aim at and a viewer can
+# tell a straight line from a drift.
+GATES: tuple[tuple[float, float], ...] = tuple(
+    (float(x), side * 1.4) for x in range(3, 31, 3) for side in (-1.0, 1.0)
+)
+
 
 @dataclass(frozen=True)
 class Pose:
