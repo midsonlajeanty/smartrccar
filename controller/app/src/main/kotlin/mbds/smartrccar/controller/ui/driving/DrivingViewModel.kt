@@ -7,7 +7,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import mbds.smartrccar.controller.adapters.input.GamepadInputSource
 import mbds.smartrccar.controller.adapters.input.TouchInputSource
@@ -47,6 +47,7 @@ class DrivingViewModel @Inject constructor(
         transport.aimAt(endpoint)
         viewModelScope.launch { sender.run() }
         viewModelScope.launch { followInputs() }
+        viewModelScope.launch { followGamepad() }
         viewModelScope.launch { followTelemetry() }
     }
 
@@ -56,14 +57,27 @@ class DrivingViewModel @Inject constructor(
 
     fun emergencyStop() = touch.emergencyStop()
 
-    /** A connected gamepad takes over from the screen, and the banner says so. */
+    /** A connected pad owns the controls: the screen stops being one. */
     private suspend fun followInputs() {
-        merge(touch.inputs(), gamepad.inputs()).collect { input ->
+        combine(touch.inputs(), gamepad.inputs(), gamepad.connection) { screen, pad, connected ->
+            if (connected == null) screen else pad
+        }.collect { input ->
             sender.update(input)
             screen.value = screen.value.copy(
                 emergencyStop = input.emergencyStop,
-                gamepadName = gamepad.deviceName,
+                rearmReady = input.throttle == 0,
             )
+        }
+    }
+
+    /**
+     * A connected gamepad takes over from the screen, and the banner says so.
+     * This is its own collector because a pad that is plugged in and left
+     * alone sends no input at all, and the driver still has to see it.
+     */
+    private suspend fun followGamepad() {
+        gamepad.connection.collect { pad ->
+            screen.value = screen.value.copy(gamepadName = pad?.name)
         }
     }
 

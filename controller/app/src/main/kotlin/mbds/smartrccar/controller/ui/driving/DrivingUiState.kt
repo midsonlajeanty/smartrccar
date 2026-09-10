@@ -22,7 +22,7 @@ data class DrivingUiState(
     val lostPackets: Int = 0,
     val link: LinkQuality = LinkQuality.NEVER_CONNECTED,
     val emergencyStop: Boolean = false,
-    val rearmStep: Int = 1,
+    val rearmReady: Boolean = false,
     val throttleCeiling: Float = 1f,
     val gamepadName: String? = null,
     val lastFrameAgeMs: Long = 0,
@@ -30,6 +30,9 @@ data class DrivingUiState(
     val triggeredAt: String = "",
 ) {
     val batteryLow: Boolean get() = batteryPercent in 1..LOW_BATTERY_PERCENT
+
+    /** Step one is getting back to neutral; step two is the deliberate press. */
+    val rearmStep: Int get() = if (rearmReady) 2 else 1
 
     /** Stop beats lost, lost beats degraded, degraded beats battery. */
     val alert: DrivingAlert

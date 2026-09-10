@@ -261,7 +261,6 @@ private fun DrivingEmergencyStopPreview() {
                 speedKmh = 0,
                 batteryPercent = 71,
                 emergencyStop = true,
-                rearmStep = 1,
                 triggeredAt = "12:05:02",
             )
         )

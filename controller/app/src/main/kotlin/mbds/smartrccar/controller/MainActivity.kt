@@ -53,6 +53,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        gamepad.watch()
+    }
+
+    override fun onStop() {
+        gamepad.stopWatching()
+        super.onStop()
+    }
+
     override fun onGenericMotionEvent(event: MotionEvent): Boolean =
         gamepad.onMotionEvent(event) || super.onGenericMotionEvent(event)
 

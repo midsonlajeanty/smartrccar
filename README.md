@@ -176,6 +176,37 @@ Réglages, par variables d'environnement : `RC_GATEWAY_URL` (vide pour ne pas
 s'annoncer du tout), `RC_CAR_ID`, `RC_ADVERTISED_HOST` si la détection
 automatique d'adresse se trompe.
 
+## Piloter à la manette
+
+L'application accepte n'importe quelle manette qu'Android reconnaît, sans
+rien installer. Apparie-la en Bluetooth dans les réglages du téléphone, puis
+lance l'application : dès qu'elle est détectée, l'écran devient un tableau de
+bord et la pastille passe à `MANETTE`. Débranche-la, le tactile revient.
+
+| Commande | Effet |
+| --- | --- |
+| Stick gauche | direction |
+| Gâchettes L2 et R2 | marche arrière et accélération |
+| L1 + R1 ensemble | arrêt d'urgence |
+| Options | réarmer, gâchettes relâchées |
+| Carré | klaxon |
+| Triangle | phares |
+
+Les deux boutons d'épaule ensemble, c'est voulu : aucun des deux n'est
+atteignable par accident quand les pouces sont sur les sticks.
+
+Aucune manette ne place ses gâchettes sur les mêmes axes. Une DualSense les
+donne sur `LTRIGGER` et `RTRIGGER` quand Android a son pilote, et sur `RX` et
+`RY` quand il retombe sur du HID générique. L'application lit donc les axes
+que la manette déclare et choisit la paire disponible, plutôt que d'en
+supposer une. Si les gaz ne répondent pas, le journal dit ce qu'elle a trouvé :
+
+```bash
+adb logcat -s Gamepad
+# Gamepad: adopted Wireless Controller, axes [LeftStickX, LeftStickY, ...],
+#          throttle on ThrottleAxes(forward=RightTrigger, reverse=LeftTrigger)
+```
+
 ## Une limite de l'émulateur, à connaître
 
 L'application pilote la voiture depuis un émulateur, mais **la télémétrie ne

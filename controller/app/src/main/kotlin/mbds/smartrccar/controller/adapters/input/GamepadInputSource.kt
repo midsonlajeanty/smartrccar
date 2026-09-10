@@ -1,18 +1,39 @@
 package mbds.smartrccar.controller.adapters.input
 
+import android.hardware.input.InputManager
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.abs
-import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.combine
 import mbds.smartrccar.controller.domain.DriveInput
+import mbds.smartrccar.controller.domain.EmergencyLatch
+import mbds.smartrccar.controller.domain.GamepadAxis
+import mbds.smartrccar.controller.domain.GamepadMapping
+import mbds.smartrccar.controller.domain.ThrottleAxes
 import mbds.smartrccar.controller.ports.InputSource
 
-private const val DEAD_ZONE = 0.12f
-private const val FULL = 100
+private const val TAG = "Gamepad"
+
+private val AXIS_IDS = mapOf(
+    GamepadAxis.LeftStickX to MotionEvent.AXIS_X,
+    GamepadAxis.LeftStickY to MotionEvent.AXIS_Y,
+    GamepadAxis.LeftTrigger to MotionEvent.AXIS_LTRIGGER,
+    GamepadAxis.RightTrigger to MotionEvent.AXIS_RTRIGGER,
+    GamepadAxis.Brake to MotionEvent.AXIS_BRAKE,
+    GamepadAxis.Gas to MotionEvent.AXIS_GAS,
+    GamepadAxis.RX to MotionEvent.AXIS_RX,
+    GamepadAxis.RY to MotionEvent.AXIS_RY,
+)
+
+/** The pad currently in the driver's hands, and how to read it. */
+data class Pad(val id: Int, val name: String, val mapping: GamepadMapping)
 
 /**
  * A Bluetooth gamepad. Android delivers these events with nothing installed,
@@ -20,38 +41,63 @@ private const val FULL = 100
  *
  * Left stick steers, triggers accelerate and reverse, L1 with R1 stops. The
  * two shoulder buttons together are deliberate: neither is reachable by
- * accident while the thumbs are on the sticks.
+ * accident while the thumbs are on the sticks. Options re-arms, once the
+ * triggers are back at rest.
  */
-class GamepadInputSource : InputSource {
+class GamepadInputSource(
+    private val manager: InputManager,
+    private val latch: EmergencyLatch,
+) : InputSource {
+
     private val current = MutableStateFlow(DriveInput.NEUTRAL)
+    private val pad = MutableStateFlow<Pad?>(null)
+
     private var leftShoulder = false
     private var rightShoulder = false
 
-    @Volatile var deviceName: String? = null
-        private set
+    val connection: StateFlow<Pad?> = pad.asStateFlow()
+
+    val deviceName: String? get() = pad.value?.name
 
     override val name: String get() = deviceName ?: "gamepad"
 
-    override fun inputs(): Flow<DriveInput> = current.asStateFlow()
+    override fun inputs(): Flow<DriveInput> =
+        combine(current, latch.stopped) { input, stopped -> input.copy(emergencyStop = stopped) }
+
+    private val listener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = adopt(deviceId)
+
+        override fun onInputDeviceChanged(deviceId: Int) = adopt(deviceId)
+
+        override fun onInputDeviceRemoved(deviceId: Int) = drop(deviceId)
+    }
+
+    /** Pads paired before the app started are already there, so look now too. */
+    fun watch() {
+        manager.registerInputDeviceListener(listener, Handler(Looper.getMainLooper()))
+        InputDevice.getDeviceIds().forEach(::adopt)
+    }
+
+    fun stopWatching() {
+        manager.unregisterInputDeviceListener(listener)
+    }
 
     /** True when the event was a gamepad one and has been consumed. */
     fun onMotionEvent(event: MotionEvent): Boolean {
-        if (!event.isFromGamepad()) return false
-        deviceName = event.device?.name
+        if (!isGamepadSource(event.source)) return false
+        if (pad.value == null) adopt(event.deviceId)
+        val active = pad.value ?: return false
 
-        val steering = event.centeredAxis(MotionEvent.AXIS_X)
-        val forward = event.axisValue(MotionEvent.AXIS_RTRIGGER)
-        val backward = event.axisValue(MotionEvent.AXIS_LTRIGGER)
-
+        val axes = active.mapping.throttleAxes
         current.value = current.value
-            .steered((steering * FULL).roundToInt())
-            .throttled(((forward - backward) * FULL).roundToInt())
+            .steered(active.mapping.steering(event.read(GamepadAxis.LeftStickX)))
+            .throttled(active.mapping.throttle(event.read(axes.forward), event.read(axes.reverse)))
         return true
     }
 
     fun onKeyEvent(event: KeyEvent): Boolean {
-        if (!event.isFromGamepad()) return false
-        deviceName = event.device?.name
+        if (!isGamepadSource(event.source)) return false
+        if (pad.value == null) adopt(event.deviceId)
         val pressed = event.action == KeyEvent.ACTION_DOWN
 
         when (event.keyCode) {
@@ -59,21 +105,38 @@ class GamepadInputSource : InputSource {
             KeyEvent.KEYCODE_BUTTON_R1 -> rightShoulder = pressed
             KeyEvent.KEYCODE_BUTTON_Y -> if (pressed) toggleHeadlights()
             KeyEvent.KEYCODE_BUTTON_X -> current.value = current.value.copy(horn = pressed)
+            KeyEvent.KEYCODE_BUTTON_START -> if (pressed) rearm()
             else -> return false
         }
 
-        if (leftShoulder && rightShoulder) {
-            current.value = current.value.copy(emergencyStop = true, throttle = 0)
-        }
+        if (leftShoulder && rightShoulder) latch.trip()
         return true
     }
 
-    fun releaseEmergencyStop() {
-        current.value = current.value.copy(emergencyStop = false)
+    /**
+     * Re-arming asks for the same deliberate gesture as the screen does: back
+     * to neutral first, then a button no thumb rests on.
+     */
+    fun rearm(): Boolean {
+        if (current.value.throttle != 0) return false
+        latch.release()
+        return true
     }
 
-    fun forget() {
-        deviceName = null
+    private fun adopt(deviceId: Int) {
+        val device = InputDevice.getDevice(deviceId) ?: return
+        if (!isGamepadSource(device.sources)) return
+
+        val axes = device.availableAxes()
+        val mapping = GamepadMapping(ThrottleAxes.of(axes), device.restingSlack())
+        pad.value = Pad(deviceId, device.name, mapping)
+        Log.i(TAG, "adopted ${device.name}, axes $axes, throttle on ${mapping.throttleAxes}")
+    }
+
+    private fun drop(deviceId: Int) {
+        if (pad.value?.id != deviceId) return
+        Log.i(TAG, "lost ${pad.value?.name}, back to the screen")
+        pad.value = null
         current.value = DriveInput.NEUTRAL
     }
 
@@ -81,16 +144,15 @@ class GamepadInputSource : InputSource {
         current.value = current.value.copy(headlights = !current.value.headlights)
     }
 
-    private fun MotionEvent.centeredAxis(axis: Int): Float {
-        val value = axisValue(axis)
-        return if (abs(value) < DEAD_ZONE) 0f else value
-    }
+    private fun MotionEvent.read(axis: GamepadAxis): Float =
+        AXIS_IDS[axis]?.let { getAxisValue(it) } ?: 0f
 
-    private fun MotionEvent.axisValue(axis: Int): Float = getAxisValue(axis)
+    private fun InputDevice.availableAxes(): Set<GamepadAxis> =
+        AXIS_IDS.filterValues { id -> motionRanges.any { it.axis == id } }.keys
 
-    private fun MotionEvent.isFromGamepad(): Boolean = isGamepadSource(source)
-
-    private fun KeyEvent.isFromGamepad(): Boolean = isGamepadSource(source)
+    /** What the pad itself calls its resting wobble, rather than a guess. */
+    private fun InputDevice.restingSlack(): Float =
+        getMotionRange(MotionEvent.AXIS_X)?.flat ?: GamepadMapping.MIN_DEAD_ZONE
 
     private fun isGamepadSource(source: Int): Boolean =
         source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||

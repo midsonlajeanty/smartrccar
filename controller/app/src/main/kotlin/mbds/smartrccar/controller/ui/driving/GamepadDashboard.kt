@@ -30,6 +30,9 @@ import mbds.smartrccar.controller.ui.theme.RcColor
 import mbds.smartrccar.controller.ui.theme.RcDimen
 import mbds.smartrccar.controller.ui.theme.RcType
 
+private fun rearmHint(state: DrivingUiState): Int =
+    if (state.rearmReady) R.string.gamepad_rearm_press else R.string.gamepad_rearm_release
+
 /**
  * With a gamepad there is nothing left to touch, so the screen stops being a
  * control surface and becomes a dashboard: the speed grows, the telemetry
@@ -61,7 +64,9 @@ fun GamepadDashboard(
                     color = RcColor.Paper,
                 )
                 Text(
-                    text = stringResource(R.string.gamepad_stop_hint),
+                    text = stringResource(
+                        if (state.emergencyStop) rearmHint(state) else R.string.gamepad_stop_hint
+                    ),
                     style = RcType.Value,
                     color = RcColor.Red,
                 )

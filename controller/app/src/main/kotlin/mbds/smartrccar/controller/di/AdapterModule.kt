@@ -1,8 +1,11 @@
 package mbds.smartrccar.controller.di
 
+import android.content.Context
+import android.hardware.input.InputManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Named
 import javax.inject.Singleton
@@ -13,6 +16,7 @@ import mbds.smartrccar.controller.adapters.input.TouchInputSource
 import mbds.smartrccar.controller.adapters.net.UdpControlTransport
 import mbds.smartrccar.controller.adapters.net.UdpTelemetrySource
 import mbds.smartrccar.controller.adapters.pairing.HttpPairingApi
+import mbds.smartrccar.controller.domain.EmergencyLatch
 import mbds.smartrccar.controller.ports.Clock
 import mbds.smartrccar.controller.ports.ControlTransport
 import mbds.smartrccar.controller.ports.PairingApi
@@ -47,12 +51,19 @@ object AdapterModule {
     @Provides @Singleton
     fun pairingApi(): PairingApi = HttpPairingApi(GATEWAY_URL)
 
+    @Provides @Singleton
+    fun emergencyLatch(): EmergencyLatch = EmergencyLatch()
+
     /** The screen and the gamepad are both InputSource, and both are needed. */
     @Provides @Singleton
-    fun touch(): TouchInputSource = TouchInputSource()
+    fun touch(latch: EmergencyLatch): TouchInputSource = TouchInputSource(latch)
 
     @Provides @Singleton
-    fun gamepad(): GamepadInputSource = GamepadInputSource()
+    fun gamepad(
+        @ApplicationContext context: Context,
+        latch: EmergencyLatch,
+    ): GamepadInputSource =
+        GamepadInputSource(context.getSystemService(InputManager::class.java), latch)
 
     @Provides @Named("driverId")
     fun driverId(): String = DRIVER_ID
