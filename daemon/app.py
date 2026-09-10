@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import signal
 from collections.abc import Callable
 from types import FrameType
@@ -30,12 +31,18 @@ def build_driver(kind: DriverKind) -> HardwareDriver:
     return PigpioDriver()
 
 
-def build_video(kind: DriverKind) -> VideoSource:
-    if kind is DriverKind.SIM:
-        return TestPatternVideo()
-    from daemon.adapters.camera_video import CameraVideo
+def build_video(kind: DriverKind, driver: HardwareDriver) -> VideoSource:
+    if kind is not DriverKind.SIM:
+        from daemon.adapters.camera_video import CameraVideo
 
-    return CameraVideo()
+        return CameraVideo()
+    # The simulated car films the world it is driving through. The test
+    # pattern is still there for when the picture itself is under suspicion.
+    if isinstance(driver, SimDriver) and not os.environ.get("RC_TEST_PATTERN"):
+        from daemon.adapters.world_video import WorldVideo
+
+        return WorldVideo(driver)
+    return TestPatternVideo()
 
 
 def build_gateway_client(
@@ -60,7 +67,7 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     sink = UdpTelemetrySink(config.telemetry_port)
     controller = DriveController(session_start_ms=clock.now_ms())
 
-    video = build_video(config.driver) if config.video_port else None
+    video = build_video(config.driver, driver) if config.video_port else None
     stream = None
     publisher = None
     if video is not None:
