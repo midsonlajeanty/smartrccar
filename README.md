@@ -192,6 +192,12 @@ bord et la pastille passe à `MANETTE`. Débranche-la, le tactile revient.
 | Carré | klaxon |
 | Triangle | phares |
 
+Le code d'appairage se saisit aussi à la manette : la croix directionnelle ou
+le stick gauche déplacent un anneau ambre sur le clavier que le pouce utilise,
+Croix valide la touche visée, Rond efface la saisie. L'anneau n'apparaît qu'à
+la première pression, pour ne pas encombrer l'écran d'un pilote qui tape au
+doigt.
+
 Les deux boutons d'épaule ensemble, c'est voulu : aucun des deux n'est
 atteignable par accident quand les pouces sont sur les sticks.
 

@@ -12,6 +12,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import mbds.smartrccar.controller.domain.KeypadCursor
+import mbds.smartrccar.controller.domain.KeypadKey
+import mbds.smartrccar.controller.domain.PadKey
 import mbds.smartrccar.controller.ports.CarEndpoint
 import mbds.smartrccar.controller.ports.PairingApi
 import mbds.smartrccar.controller.ports.PairingOutcome
@@ -60,7 +63,7 @@ class PairingViewModel @Inject constructor(
                 delay(1000)
                 val entering = screen.value as? PairingUiState.Entering ?: continue
                 screen.value = if (entering.secondsLeft <= 1) {
-                    PairingUiState.Entering()
+                    PairingUiState.Entering(cursor = entering.cursor)
                 } else {
                     entering.copy(secondsLeft = entering.secondsLeft - 1)
                 }
@@ -80,8 +83,43 @@ class PairingViewModel @Inject constructor(
     }
 
     fun clear() {
-        screen.value = PairingUiState.Entering()
+        val cursor = (screen.value as? PairingUiState.Entering)?.cursor
+        screen.value = PairingUiState.Entering(cursor = cursor)
         startCountdown()
+    }
+
+    /**
+     * The pad walks the same keypad the thumb taps. The first press only
+     * lights the ring: a driver who nudged a stick has not chosen a key.
+     */
+    fun press(key: PadKey) {
+        when (val current = screen.value) {
+            is PairingUiState.Entering -> pressWhileEntering(current, key)
+            is PairingUiState.Refused -> if (key == PadKey.Confirm) retry()
+            is PairingUiState.Offline -> if (key == PadKey.Confirm) retry()
+            is PairingUiState.Checking -> Unit
+        }
+    }
+
+    private fun pressWhileEntering(state: PairingUiState.Entering, key: PadKey) {
+        val cursor = state.cursor
+        if (cursor == null) {
+            screen.value = state.copy(cursor = KeypadCursor())
+            return
+        }
+        when (key) {
+            PadKey.Confirm -> activate(cursor.key)
+            PadKey.Cancel -> clear()
+            else -> screen.value = state.copy(cursor = cursor.moved(key))
+        }
+    }
+
+    private fun activate(key: KeypadKey) {
+        when (key) {
+            is KeypadKey.Digit -> digit(key.value)
+            KeypadKey.Clear -> clear()
+            KeypadKey.Confirm -> confirm()
+        }
     }
 
     fun confirm() {

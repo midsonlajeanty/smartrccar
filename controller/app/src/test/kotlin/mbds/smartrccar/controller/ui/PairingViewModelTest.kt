@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import mbds.smartrccar.controller.domain.KeypadCursor
+import mbds.smartrccar.controller.domain.PadKey
 import mbds.smartrccar.controller.ports.CarEndpoint
 import mbds.smartrccar.controller.ports.PairingApi
 import mbds.smartrccar.controller.ports.PairingOutcome
@@ -121,5 +123,59 @@ class PairingViewModelTest {
         testScheduler.advanceUntilIdle()
         assertIs<PairingUiState.Offline>(offline.state.value)
         assertNull(offline.car.value)
+    }
+
+    @Test
+    fun `the first pad press only lights the ring`() = runTest(dispatcher) {
+        val model = viewModel()
+        model.press(PadKey.Right)
+
+        val state = assertIs<PairingUiState.Entering>(model.state.value)
+        assertEquals(KeypadCursor(), state.cursor)
+        assertEquals("", state.code)
+    }
+
+    @Test
+    fun `the pad types a digit through the keypad`() = runTest(dispatcher) {
+        val model = viewModel()
+        model.press(PadKey.Right)
+        model.press(PadKey.Down)
+        model.press(PadKey.Right)
+        model.press(PadKey.Confirm)
+
+        assertEquals("5", assertIs<PairingUiState.Entering>(model.state.value).code)
+    }
+
+    @Test
+    fun `cancel on the pad wipes the code but keeps the ring`() = runTest(dispatcher) {
+        val model = viewModel()
+        model.press(PadKey.Right)
+        model.press(PadKey.Confirm)
+        model.press(PadKey.Cancel)
+
+        try {
+            val state = assertIs<PairingUiState.Entering>(model.state.value)
+            assertEquals("", state.code)
+            assertEquals(KeypadCursor(), state.cursor)
+        } finally {
+            model.stopCountdown()
+        }
+    }
+
+    @Test
+    fun `a code typed entirely on the pad pairs the car`() = runTest(dispatcher) {
+        val model = viewModel()
+        model.press(PadKey.Up)
+        repeat(PairingUiState.CODE_LENGTH) { model.press(PadKey.Confirm) }
+
+        model.press(PadKey.Down)
+        model.press(PadKey.Down)
+        model.press(PadKey.Down)
+        model.press(PadKey.Right)
+        model.press(PadKey.Right)
+        model.press(PadKey.Confirm)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("session-1", model.car.value?.sessionId)
     }
 }

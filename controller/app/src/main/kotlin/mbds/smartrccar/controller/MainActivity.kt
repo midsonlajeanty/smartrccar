@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
         goImmersive()
 
         setContent {
-            ControllerTheme { ControllerApp() }
+            ControllerTheme { ControllerApp(gamepad) }
         }
     }
 
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
  * deliberate act, not a stray back gesture with the car still rolling.
  */
 @Composable
-private fun ControllerApp() {
+private fun ControllerApp(gamepad: GamepadInputSource) {
     val pairing: PairingViewModel = hiltViewModel()
     val paired by pairing.car.collectAsState()
 
@@ -92,6 +92,7 @@ private fun ControllerApp() {
     if (target == null) {
         val state by pairing.state.collectAsState()
         LaunchedEffect(Unit) { pairing.startCountdown() }
+        LaunchedEffect(Unit) { gamepad.keys.collect(pairing::press) }
         PairingScreen(
             state = state,
             actions = PairingActions(

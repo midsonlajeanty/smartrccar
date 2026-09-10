@@ -76,6 +76,7 @@ fun PairingScreen(
                 onClear = actions.onClear,
                 onConfirm = actions.onConfirm,
                 confirmEnabled = state.complete,
+                cursor = state.cursor,
             )
         }
     }

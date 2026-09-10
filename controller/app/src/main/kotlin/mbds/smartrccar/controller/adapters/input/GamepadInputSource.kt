@@ -8,7 +8,10 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -16,10 +19,14 @@ import mbds.smartrccar.controller.domain.DriveInput
 import mbds.smartrccar.controller.domain.EmergencyLatch
 import mbds.smartrccar.controller.domain.GamepadAxis
 import mbds.smartrccar.controller.domain.GamepadMapping
+import mbds.smartrccar.controller.domain.PadKey
 import mbds.smartrccar.controller.domain.ThrottleAxes
 import mbds.smartrccar.controller.ports.InputSource
 
 private const val TAG = "Gamepad"
+
+/** How far the stick travels before it counts as a menu press. */
+private const val NAV_THRESHOLD = 0.6f
 
 private val AXIS_IDS = mapOf(
     GamepadAxis.LeftStickX to MotionEvent.AXIS_X,
@@ -54,8 +61,14 @@ class GamepadInputSource(
 
     private var leftShoulder = false
     private var rightShoulder = false
+    private var heldDirection: PadKey? = null
+
+    private val presses = MutableSharedFlow<PadKey>(extraBufferCapacity = KEY_BUFFER)
 
     val connection: StateFlow<Pad?> = pad.asStateFlow()
+
+    /** Menu presses, for the screens that have keys rather than a throttle. */
+    val keys: SharedFlow<PadKey> = presses.asSharedFlow()
 
     val deviceName: String? get() = pad.value?.name
 
@@ -92,6 +105,7 @@ class GamepadInputSource(
         current.value = current.value
             .steered(active.mapping.steering(event.read(GamepadAxis.LeftStickX)))
             .throttled(active.mapping.throttle(event.read(axes.forward), event.read(axes.reverse)))
+        pushDirection(event.direction())
         return true
     }
 
@@ -106,6 +120,12 @@ class GamepadInputSource(
             KeyEvent.KEYCODE_BUTTON_Y -> if (pressed) toggleHeadlights()
             KeyEvent.KEYCODE_BUTTON_X -> current.value = current.value.copy(horn = pressed)
             KeyEvent.KEYCODE_BUTTON_START -> if (pressed) rearm()
+            KeyEvent.KEYCODE_DPAD_UP -> if (pressed) push(PadKey.Up)
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (pressed) push(PadKey.Down)
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (pressed) push(PadKey.Left)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (pressed) push(PadKey.Right)
+            KeyEvent.KEYCODE_BUTTON_A -> if (pressed) push(PadKey.Confirm)
+            KeyEvent.KEYCODE_BUTTON_B -> if (pressed) push(PadKey.Cancel)
             else -> return false
         }
 
@@ -140,6 +160,33 @@ class GamepadInputSource(
         current.value = DriveInput.NEUTRAL
     }
 
+    private fun push(key: PadKey) {
+        presses.tryEmit(key)
+    }
+
+    /**
+     * A stick held to one side is one press, not a stream of them. Android
+     * already turns the D-pad hat into key events, so only the stick is read
+     * here and nothing arrives twice.
+     */
+    private fun pushDirection(direction: PadKey?) {
+        if (direction == heldDirection) return
+        heldDirection = direction
+        direction?.let(::push)
+    }
+
+    private fun MotionEvent.direction(): PadKey? {
+        val x = read(GamepadAxis.LeftStickX)
+        val y = read(GamepadAxis.LeftStickY)
+        return when {
+            x <= -NAV_THRESHOLD -> PadKey.Left
+            x >= NAV_THRESHOLD -> PadKey.Right
+            y <= -NAV_THRESHOLD -> PadKey.Up
+            y >= NAV_THRESHOLD -> PadKey.Down
+            else -> null
+        }
+    }
+
     private fun toggleHeadlights() {
         current.value = current.value.copy(headlights = !current.value.headlights)
     }
@@ -157,4 +204,8 @@ class GamepadInputSource(
     private fun isGamepadSource(source: Int): Boolean =
         source and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
             source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
+
+    private companion object {
+        const val KEY_BUFFER = 16
+    }
 }

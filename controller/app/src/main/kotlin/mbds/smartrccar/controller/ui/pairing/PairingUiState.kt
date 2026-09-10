@@ -1,11 +1,15 @@
 package mbds.smartrccar.controller.ui.pairing
 
+import mbds.smartrccar.controller.domain.KeypadCursor
+
 /** The four states of pairing, in the order the driver meets them. */
 sealed interface PairingUiState {
     /** Typing the six digits shown on the car. */
     data class Entering(
         val code: String = "",
         val secondsLeft: Int = CODE_LIFETIME_S,
+        /** Null until a gamepad is used: no ring for a driver using a thumb. */
+        val cursor: KeypadCursor? = null,
     ) : PairingUiState {
         val complete: Boolean get() = code.length == CODE_LENGTH
     }
