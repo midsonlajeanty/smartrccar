@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import os
 import random
+import time
+from collections.abc import Callable
 
+from daemon.adapters.sim_world import Pose, SimWorld
 from daemon.domain.safety import TOP_SPEED_CMS
 from daemon.domain.state import Setpoint, VehicleReading
 
@@ -29,12 +32,24 @@ class SimDriver:
         battery_mv: int = FULL_BATTERY_MV,
         seed: int = 1,
         drains: bool | None = None,
+        now_s: Callable[[], float] = time.monotonic,
     ) -> None:
+        self._now_s = now_s
         self._drains = drain_requested() if drains is None else drains
         self._battery_mv = float(battery_mv)
         self._speed_cms = 0.0
         self._temp_c = 24.0
         self._random = random.Random(seed)
+        self._world = SimWorld()
+        self._last_step_s = now_s()
+
+    @property
+    def pose(self) -> Pose:
+        return self._world.pose
+
+    @property
+    def trail(self) -> tuple[tuple[float, float], ...]:
+        return self._world.trail
 
     def apply(self, setpoint: Setpoint) -> None:
         target = TOP_SPEED_CMS * setpoint.throttle / 100
@@ -44,6 +59,12 @@ class SimDriver:
             self._battery_mv -= IDLE_DRAIN_MV_PER_STEP + THROTTLE_DRAIN_MV_PER_STEP * effort
             self._battery_mv = max(0.0, self._battery_mv)
         self._temp_c += (24.0 + 30.0 * effort - self._temp_c) * 0.02
+
+        # Real elapsed time, not a step count: the loop rate is a setting and
+        # the car must not drive further just because the laptop is faster.
+        now_s = self._now_s()
+        self._world.advance(setpoint.steering, self._speed_cms, now_s - self._last_step_s)
+        self._last_step_s = now_s
 
     def read(self) -> VehicleReading:
         return VehicleReading(

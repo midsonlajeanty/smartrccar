@@ -5,8 +5,10 @@ Run: make selftest
 
 from __future__ import annotations
 
+import math
 import sys
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,6 +16,7 @@ from contract.protocol import ControlFlags, MessageType, encode_control, frame
 from contract.smartrccar.v1.rc_pb2 import ControlCommand
 from daemon.adapters.fake_clock import FakeClock
 from daemon.adapters.sim_driver import SimDriver
+from daemon.adapters.sim_world import TRAIL_STEP_M, Pose, SimWorld
 from daemon.domain.controller import DriveController
 from daemon.domain.safety import (
     CUTOFF_MS,
@@ -245,6 +248,41 @@ def test_a_recording_round_trips() -> None:
         check(packets[0][0] <= packets[1][0], "timestamps do not go backwards")
 
 
+def test_a_standing_car_does_not_turn_on_the_spot() -> None:
+    world = SimWorld()
+    for _ in range(50):
+        world.advance(steering=100, speed_cms=0, dt_s=0.02)
+    assert world.pose == Pose(0.0, 0.0, 0.0), f"it moved: {world.pose}"
+
+
+def test_driving_straight_covers_the_distance_it_should() -> None:
+    world = SimWorld()
+    for _ in range(100):
+        world.advance(steering=0, speed_cms=200, dt_s=0.01)
+    # Two metres per second for one second.
+    assert abs(world.pose.x_m - 2.0) < 0.01, f"went {world.pose.x_m:.2f} m"
+    assert abs(world.pose.y_m) < 0.01, "it should not have drifted sideways"
+
+
+def test_steering_left_and_right_cancel_out() -> None:
+    world = SimWorld()
+    for _ in range(60):
+        world.advance(steering=50, speed_cms=150, dt_s=0.02)
+    for _ in range(60):
+        world.advance(steering=-50, speed_cms=150, dt_s=0.02)
+    assert abs(world.pose.heading_rad) < 0.01, f"cap {world.pose.heading_deg:.1f} deg"
+
+
+def test_the_trail_only_keeps_points_worth_drawing() -> None:
+    world = SimWorld()
+    for _ in range(500):
+        world.advance(steering=0, speed_cms=100, dt_s=0.02)
+    points = world.trail
+    assert len(points) > 1, "the trail stayed empty"
+    gaps = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in pairwise(points)]
+    assert min(gaps) >= TRAIL_STEP_M - 1e-9, f"points too close: {min(gaps):.3f} m"
+
+
 TESTS: list[Callable[[], None]] = [
     test_fresh_command_is_applied,
     test_throttle_decays_between_150_and_300_ms,
@@ -261,6 +299,10 @@ TESTS: list[Callable[[], None]] = [
     test_end_to_end_losing_the_driver_puts_the_car_in_safety,
     test_telemetry_round_trips,
     test_a_recording_round_trips,
+    test_a_standing_car_does_not_turn_on_the_spot,
+    test_driving_straight_covers_the_distance_it_should,
+    test_steering_left_and_right_cancel_out,
+    test_the_trail_only_keeps_points_worth_drawing,
 ]
 
 
