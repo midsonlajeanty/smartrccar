@@ -240,7 +240,7 @@ adb logcat -s Gamepad
 
 ## Héberger le banc
 
-Deux conteneurs, un `docker-compose.yml` à la racine, et deux fenêtres de
+Deux conteneurs, un `compose.yml` à la racine, et deux fenêtres de
 navigateur suffisent pour montrer le projet sans téléphone et sans matériel.
 
 ```bash
