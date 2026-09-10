@@ -264,6 +264,22 @@ def test_driving_straight_covers_the_distance_it_should() -> None:
     assert abs(world.pose.y_m) < 0.01, "it should not have drifted sideways"
 
 
+def test_steering_right_turns_right() -> None:
+    world = SimWorld()
+    for _ in range(40):
+        world.advance(steering=60, speed_cms=200, dt_s=0.02)
+    # The contract counts right as positive, and right is a falling heading.
+    assert world.pose.y_m < 0, f"turned left instead: y={world.pose.y_m:.2f} m"
+    assert world.pose.x_m > 0, "it should still have gone forwards"
+
+
+def test_steering_left_turns_left() -> None:
+    world = SimWorld()
+    for _ in range(40):
+        world.advance(steering=-60, speed_cms=200, dt_s=0.02)
+    assert world.pose.y_m > 0, f"turned right instead: y={world.pose.y_m:.2f} m"
+
+
 def test_steering_left_and_right_cancel_out() -> None:
     world = SimWorld()
     for _ in range(60):
@@ -301,6 +317,8 @@ TESTS: list[Callable[[], None]] = [
     test_a_recording_round_trips,
     test_a_standing_car_does_not_turn_on_the_spot,
     test_driving_straight_covers_the_distance_it_should,
+    test_steering_right_turns_right,
+    test_steering_left_turns_left,
     test_steering_left_and_right_cancel_out,
     test_the_trail_only_keeps_points_worth_drawing,
 ]

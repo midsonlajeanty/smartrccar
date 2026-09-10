@@ -61,7 +61,11 @@ class SimWorld:
 
         # Standing still, the wheels turn but the car does not: a car has no
         # way to rotate on the spot, and a simulator that lets it looks wrong.
-        self._heading_rad += speed_ms / self._wheelbase_m * math.tan(angle) * dt_s
+        #
+        # Minus: the contract counts steering positive to the right, while a
+        # heading measured anticlockwise grows to the left. Getting this wrong
+        # is invisible in the numbers and obvious the moment someone drives.
+        self._heading_rad -= speed_ms / self._wheelbase_m * math.tan(angle) * dt_s
         self._x_m += speed_ms * math.cos(self._heading_rad) * dt_s
         self._y_m += speed_ms * math.sin(self._heading_rad) * dt_s
         self._remember()
