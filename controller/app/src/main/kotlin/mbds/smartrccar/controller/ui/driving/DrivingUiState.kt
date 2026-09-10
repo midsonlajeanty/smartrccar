@@ -8,6 +8,9 @@ enum class DrivingAlert { NONE, DEGRADED, LOST, LOW_BATTERY, EMERGENCY_STOP }
 
 private const val LOW_BATTERY_PERCENT = 15
 
+/** The steering angle the front wheels reach at full lock. */
+private const val FULL_LOCK_DEGREES = 30
+
 /**
  * Everything the driving screen draws, and nothing about how it is drawn.
  *
@@ -20,6 +23,10 @@ data class DrivingUiState(
     val batteryPercent: Int = 0,
     val latencyMs: Int? = null,
     val lostPackets: Int = 0,
+    val receivedPackets: Int = 0,
+    val droppedFrames: Int = 0,
+    val steeringPercent: Int = 0,
+    val throttlePercent: Int = 0,
     val link: LinkQuality = LinkQuality.NEVER_CONNECTED,
     val emergencyStop: Boolean = false,
     val rearmReady: Boolean = false,
@@ -30,6 +37,12 @@ data class DrivingUiState(
     val triggeredAt: String = "",
 ) {
     val batteryLow: Boolean get() = batteryPercent in 1..LOW_BATTERY_PERCENT
+
+    val steeringDegrees: Int get() = steeringPercent * FULL_LOCK_DEGREES / 100
+
+    val steeringFraction: Float get() = (steeringPercent + 100) / 200f
+
+    val throttleFraction: Float get() = throttlePercent / 100f
 
     /** Step one is getting back to neutral; step two is the deliberate press. */
     val rearmStep: Int get() = if (rearmReady) 2 else 1

@@ -43,8 +43,6 @@ private fun rearmHint(state: DrivingUiState): Int =
 fun GamepadDashboard(
     state: DrivingUiState,
     modifier: Modifier = Modifier,
-    steeringDegrees: Int = 0,
-    throttlePercent: Int = 0,
     video: @Composable () -> Unit = { VideoPlaceholder() },
 ) {
     Box(modifier = modifier.fillMaxSize().background(RcColor.Ink)) {
@@ -99,12 +97,12 @@ fun GamepadDashboard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Slider(
-                label = stringResource(R.string.gamepad_steering, steeringDegrees),
-                fraction = (steeringDegrees + 30) / 60f,
+                label = stringResource(R.string.gamepad_steering, state.steeringDegrees),
+                fraction = state.steeringFraction,
             )
             Slider(
-                label = stringResource(R.string.gamepad_throttle, throttlePercent),
-                fraction = throttlePercent / 100f,
+                label = stringResource(R.string.gamepad_throttle, state.throttlePercent),
+                fraction = state.throttleFraction,
             )
         }
 
@@ -119,7 +117,14 @@ fun GamepadDashboard(
                 color = RcColor.Paper,
             )
             Text(
-                text = stringResource(R.string.gamepad_lost, state.lostPackets, 8940),
+                // Frames dropped out of the frames that arrived: the banner's
+                // wider count mixes in commands the car refused, which is not
+                // the same thing and reads as more lost than received.
+                text = stringResource(
+                    R.string.gamepad_lost,
+                    state.droppedFrames,
+                    state.receivedPackets,
+                ),
                 style = RcType.Telemetry,
                 color = RcColor.Paper,
             )
@@ -159,9 +164,9 @@ private fun GamepadDashboardPreview() {
                 lostPackets = 0,
                 link = LinkQuality.HEALTHY,
                 gamepadName = "8BITDO",
+                steeringPercent = -73,
+                throttlePercent = 74,
             ),
-            steeringDegrees = -22,
-            throttlePercent = 74,
         )
     }
 }

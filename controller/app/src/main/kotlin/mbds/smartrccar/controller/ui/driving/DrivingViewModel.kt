@@ -66,6 +66,8 @@ class DrivingViewModel @Inject constructor(
             screen.value = screen.value.copy(
                 emergencyStop = input.emergencyStop,
                 rearmReady = input.throttle == 0,
+                steeringPercent = input.steering,
+                throttlePercent = input.throttle,
             )
         }
     }
@@ -90,6 +92,8 @@ class DrivingViewModel @Inject constructor(
                 batteryPercent = batteryPercent(snapshot.batteryMv),
                 latencyMs = health.ageMs(now)?.toInt(),
                 lostPackets = snapshot.rejectedPackets + health.droppedOutOfOrder,
+                receivedPackets = health.receivedPackets,
+                droppedFrames = health.droppedOutOfOrder,
                 link = health.quality(now),
                 lastFrameAgeMs = health.ageMs(now) ?: 0,
             )
