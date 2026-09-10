@@ -1,0 +1,32 @@
+# Smart RC Car, hosted: a car that exists only in software, and a bench to
+# drive it from. Two browser windows are enough, no phone and no hardware.
+#
+#   /            the bench, drives with the keyboard
+#   /piste.html  the same car seen from above, with the line it has driven
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    restart: unless-stopped
+    environment:
+      SERVICE_FQDN_GATEWAY_8080: /
+    healthcheck:
+      test: ["CMD", "sh", "-c", "curl -fsS -o /dev/null -X POST http://127.0.0.1:8080/api/v1/pair || [ $$? = 22 ]"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  bench:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    environment:
+      SERVICE_FQDN_BENCH_8000: /
+      RC_GATEWAY_URL: http://gateway:8080/api/v1
+      RC_SIGNALING_URL: ws://gateway:8080/ws/signaling
+      RC_CAR_ID: hosted-car

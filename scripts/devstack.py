@@ -49,11 +49,14 @@ def main() -> int:
     parser.add_argument("--no-gateway", action="store_true", help="skip the pairing server")
     parser.add_argument("--record", type=Path, help="write the whole session to this file")
     parser.add_argument("--port", type=int, default=CONSOLE_PORT)
+    parser.add_argument(
+        "--bind", default="127.0.0.1", help="where the console listens (0.0.0.0 in a container)"
+    )
     arguments = parser.parse_args()
 
     recorder = Recorder(arguments.record) if arguments.record else None
     bench = Bench(arguments.host, recorder)
-    server = serve(bench, arguments.port)
+    server = serve(bench, arguments.port, arguments.host, arguments.bind)
 
     children: list[subprocess.Popen[bytes]] = []
     if not arguments.no_car:

@@ -3,21 +3,31 @@
 Telemetry only ever flows one way, so Server-Sent Events are enough and need
 no handshake and no framing. Key presses come back up as ordinary POSTs. The
 page itself is a Vite project under web/, built into web/dist.
+
+The car's own two feeds, the picture and the pose, are relayed here as well.
+That is what lets the whole bench live behind a single port: hosted, there is
+one address to publish and no second origin for a browser to be refused by.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import mimetypes
+import shutil
 import time
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from contract.protocol import VIDEO_PORT
 from simulator.bench import Bench
 
 WEB_ROOT = Path(__file__).with_name("web") / "dist"
 SNAPSHOT_PERIOD_S = 0.1
+RELAYED = ("/world", "/stream")
 
 
 class ConsoleNotBuilt(SystemExit):
@@ -41,7 +51,7 @@ def _served_file(path: str) -> Path:
     return candidate
 
 
-def make_handler(bench: Bench) -> type[BaseHTTPRequestHandler]:
+def make_handler(bench: Bench, car_host: str) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -79,9 +89,28 @@ def make_handler(bench: Bench) -> type[BaseHTTPRequestHandler]:
             self._headers(200, kind or "application/octet-stream", len(body))
             self.wfile.write(body)
 
+        def _relay(self, car_url: str) -> None:
+            """Pipe one of the car's feeds through, chunk by chunk."""
+            try:
+                upstream = urllib.request.urlopen(car_url, timeout=5)
+            except (urllib.error.URLError, OSError):
+                self._headers(502, "text/plain", 0)
+                return
+            with upstream:
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type", upstream.headers.get("Content-Type", "text/plain")
+                )
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                with contextlib.suppress(BrokenPipeError, ConnectionResetError, OSError):
+                    shutil.copyfileobj(upstream, self.wfile, 4096)
+
         def do_GET(self) -> None:
             if self.path.startswith("/events"):
                 self._stream_events()
+            elif self.path.startswith(RELAYED):
+                self._relay(f"http://{car_host}:{VIDEO_PORT}{self.path}")
             else:
                 self._serve_file()
 
@@ -104,9 +133,14 @@ def make_handler(bench: Bench) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def serve(bench: Bench, port: int) -> ThreadingHTTPServer:
+def serve(
+    bench: Bench,
+    port: int,
+    car_host: str = "127.0.0.1",
+    bind_host: str = "127.0.0.1",
+) -> ThreadingHTTPServer:
     if not (WEB_ROOT / "index.html").exists():
         raise ConsoleNotBuilt
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(bench))
+    server = ThreadingHTTPServer((bind_host, port), make_handler(bench, car_host))
     server.daemon_threads = True
     return server

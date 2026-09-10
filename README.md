@@ -238,6 +238,30 @@ adb logcat -s Gamepad
 #          throttle on ThrottleAxes(forward=RightTrigger, reverse=LeftTrigger)
 ```
 
+## Héberger le banc
+
+Deux conteneurs, un `docker-compose.yml` à la racine, et deux fenêtres de
+navigateur suffisent pour montrer le projet sans téléphone et sans matériel.
+
+```bash
+docker compose up --build
+```
+
+- `gateway` : le serveur d'appairage.
+- `bench` : la voiture simulée, le rôle du téléphone et la console, ensemble.
+
+Ils partagent un conteneur **exprès**. Les commandes de pilotage sont en UDP,
+qu'aucun proxy HTTP ne transporte : garder la voiture et le banc côte à côte
+fait que les datagrammes ne sortent jamais du conteneur, et le navigateur ne
+parle que HTTP. La console relaie aussi l'image et la position de la voiture,
+donc une seule adresse est à publier.
+
+Ce qui ne marche pas en hébergé, et il faut le savoir : **le téléphone ne peut
+pas piloter une voiture hébergée**. Ses commandes sont en UDP et son flux
+WebRTC aurait besoin d'un serveur STUN pour traverser deux réseaux. Le
+téléphone reste la démonstration du réseau local ; l'hébergement est celle du
+navigateur.
+
 ## Une limite de l'émulateur, à connaître
 
 L'application pilote la voiture depuis un émulateur, mais **la télémétrie ne

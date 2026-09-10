@@ -40,6 +40,8 @@ SEQ_MODULO: Final = 0x10000
 # Ports
 CONTROL_PORT: Final = 9000
 TELEMETRY_PORT: Final = 9001
+# Section 8 of the contract fixes the video port.
+VIDEO_PORT: Final = 8081
 
 
 class MessageType(IntEnum):

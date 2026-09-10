@@ -31,13 +31,19 @@ const GATE = "#ffb000";
 const CAR = "#ffffff";
 const MUTED = "#8e8e88";
 
-/** The car serves its own feed, on the video port. */
-function carAddress(): string {
+/**
+ * Where to read the car's pose.
+ *
+ * By default its own origin: the bench relays the feed, so hosted behind one
+ * domain there is nothing to configure and no second origin to be refused by.
+ * `?car=` still points at a car running somewhere else.
+ */
+function poseUrl(): string {
   const asked = new URLSearchParams(location.search).get("car");
-  if (asked !== null && asked !== "") {
-    return asked.includes(":") ? asked : `${asked}:8081`;
+  if (asked === null || asked === "") {
+    return "/world";
   }
-  return `${location.hostname || "127.0.0.1"}:8081`;
+  return `http://${asked.includes(":") ? asked : `${asked}:8081`}/world`;
 }
 
 function element<T extends HTMLElement>(id: string): T {
@@ -196,10 +202,10 @@ function travelled(world: World): number {
 function start() {
   const canvas = element<HTMLCanvasElement>("track");
   const link = element("link");
-  const address = carAddress();
-  element("car").textContent = address;
+  const address = poseUrl();
+  element("car").textContent = address === "/world" ? "ce banc" : address;
 
-  const source = new EventSource(`http://${address}/world`);
+  const source = new EventSource(address);
   source.onopen = () => {
     link.textContent = "la voiture répond";
     link.style.color = TRAIL;
