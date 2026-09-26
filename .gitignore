@@ -54,7 +54,6 @@ gateway.iml
 .kotlin/
 
 # --- Notes de travail, gardees hors du depot ------------------------------
-docs/
 
 # --- OS -------------------------------------------------------------------
 .DS_Store
