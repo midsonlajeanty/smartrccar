@@ -7,10 +7,13 @@ import mbds.smartrccar.gateway.domain.DriverId
 import mbds.smartrccar.gateway.domain.HangUpResult
 import mbds.smartrccar.gateway.domain.Pairing
 import mbds.smartrccar.gateway.domain.PairingCode
+import mbds.smartrccar.gateway.domain.PairingLink
+import mbds.smartrccar.gateway.domain.PairingScheme
 import mbds.smartrccar.gateway.domain.PairingResult
 import mbds.smartrccar.gateway.domain.Session
 import mbds.smartrccar.gateway.domain.SessionId
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -21,12 +24,18 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder
 
 /** Section 7 of the contract, and nothing more. Every rule lives in Pairing. */
 @RestController
 @RequestMapping("/api/v1")
-class PairingApi(private val pairing: Pairing) {
+class PairingApi(
+    private val pairing: Pairing,
+    @Value("\${gateway.public-url:}") private val configuredPublicUrl: String,
+    @Value("\${gateway.pairing-scheme}") rawScheme: String,
+) {
     private val log = LoggerFactory.getLogger(javaClass)
+    private val scheme = PairingScheme.of(rawScheme)
 
     @PostMapping("/cars/register")
     fun register(@RequestBody request: RegisterRequest): RegisterResponse {
@@ -38,8 +47,14 @@ class PairingApi(private val pairing: Pairing) {
             carId = registration.car.id.value,
             pairingCode = registration.code.value,
             expiresAt = registration.expiresAt,
+            pairingUrl = PairingLink.forCode(publicUrl(), scheme, registration.code),
         )
     }
+
+    private fun publicUrl(): String =
+        configuredPublicUrl.ifBlank {
+            ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString()
+        }
 
     @PostMapping("/cars/heartbeat")
     fun heartbeat(@RequestBody request: HeartbeatRequest): ResponseEntity<Any> {
