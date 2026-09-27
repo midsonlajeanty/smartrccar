@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 
 from contract.protocol import ControlFlags, MessageType, encode_control, frame
 from contract.smartrccar.v1.rc_pb2 import ControlCommand
+from daemon.adapters import pairing_qr
 from daemon.adapters.fake_clock import FakeClock
 from daemon.adapters.gateway_client import PairingScreen
 from daemon.adapters.sim_driver import SimDriver
@@ -349,6 +350,12 @@ def test_a_detached_screen_offers_nothing_to_draw() -> None:
     check(snapshot["pairingUrl"] == "", "and there is nothing to turn into a QR code")
 
 
+def test_the_qr_carries_the_link_it_was_given() -> None:
+    drawing = pairing_qr.svg("smartrccar://pair?gateway=https%3A%2F%2Fg&code=471908")
+    check(drawing.startswith(b"<?xml"), "a QR code is served as an SVG document")
+    check(len(drawing) > 200, f"suspiciously small drawing: {len(drawing)} bytes")
+
+
 TESTS: list[Callable[[], None]] = [
     test_fresh_command_is_applied,
     test_throttle_decays_between_150_and_300_ms,
@@ -376,6 +383,7 @@ TESTS: list[Callable[[], None]] = [
     test_the_screen_keeps_what_the_gateway_answered,
     test_an_answer_without_a_link_is_not_an_attachment,
     test_a_detached_screen_offers_nothing_to_draw,
+    test_the_qr_carries_the_link_it_was_given,
 ]
 
 

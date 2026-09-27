@@ -11,6 +11,7 @@ dependencies = [
     "aiortc>=1.13",
     "pillow>=11.0",
     "protobuf>=6.33.0",
+    "segno>=1.6",
     "websockets>=15.0",
 ]
 
