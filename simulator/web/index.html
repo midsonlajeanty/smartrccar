@@ -9,29 +9,57 @@
     <header>
       <h1>Banc d'essai</h1>
       <p id="link" class="link">connexion au banc...</p>
-      <p class="hint"><a href="./piste.html">Voir la piste</a></p>
     </header>
 
-    <main>
-      <section class="grid" id="readouts"></section>
-
-      <section class="sticks">
-        <div class="stick">
-          <span class="label">direction</span>
-          <div class="track"><div class="fill" id="steering-fill"></div></div>
-          <span class="number" id="steering-value">0</span>
-        </div>
-        <div class="stick">
-          <span class="label">accélération</span>
-          <div class="track"><div class="fill" id="throttle-fill"></div></div>
-          <span class="number" id="throttle-value">0</span>
+    <main class="board">
+      <section class="panel">
+        <h2>Appairage</h2>
+        <div class="pairing">
+          <img id="pairing-qr" class="qr" alt="QR code d'appairage" hidden />
+          <div>
+            <p id="pairing-code" class="code">- - - - - -</p>
+            <p id="pairing-expiry" class="hint">en attente du serveur</p>
+          </div>
         </div>
       </section>
 
-      <section class="flags">
-        <span class="flag" id="flag-headlights">phares</span>
-        <span class="flag" id="flag-horn">klaxon</span>
-        <span class="flag" id="flag-estop">arrêt d'urgence</span>
+      <section class="panel wide">
+        <h2>Piste</h2>
+        <canvas id="track" class="circuit"></canvas>
+        <p class="hint">
+          <span id="pose">-</span> · <span id="speed">-</span> · <span id="distance">-</span>
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Caméra</h2>
+        <img id="camera" class="camera" src="/stream" alt="vue de la voiture" />
+      </section>
+
+      <section class="panel wide">
+        <h2>Télémétrie</h2>
+        <div class="grid" id="readouts"></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>Manette</h2>
+        <div class="sticks">
+          <div class="stick">
+            <span class="label">direction</span>
+            <div class="track"><div class="fill" id="steering-fill"></div></div>
+            <span class="number" id="steering-value">0</span>
+          </div>
+          <div class="stick">
+            <span class="label">accélération</span>
+            <div class="track"><div class="fill" id="throttle-fill"></div></div>
+            <span class="number" id="throttle-value">0</span>
+          </div>
+        </div>
+        <div class="flags">
+          <span class="flag" id="flag-headlights">phares</span>
+          <span class="flag" id="flag-horn">klaxon</span>
+          <span class="flag" id="flag-estop">arrêt d'urgence</span>
+        </div>
       </section>
     </main>
 
