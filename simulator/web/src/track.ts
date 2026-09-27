@@ -1,14 +1,3 @@
-/**
- * The track: the car seen from above, and the line it has driven.
- *
- * The bench console shows what the car reports about itself. This page shows
- * where that put it, which is the one thing a telemetry line cannot convey:
- * whether the steering the driver asked for is the steering the car took.
- */
-
-import "./console.css";
-
-/** What the car publishes about itself, ten times a second. */
 interface World {
   x: number;
   y: number;
@@ -29,30 +18,6 @@ const GRID = "#1e2028";
 const TRAIL = "#00e36a";
 const GATE = "#ffb000";
 const CAR = "#ffffff";
-const MUTED = "#8e8e88";
-
-/**
- * Where to read the car's pose.
- *
- * By default its own origin: the bench relays the feed, so hosted behind one
- * domain there is nothing to configure and no second origin to be refused by.
- * `?car=` still points at a car running somewhere else.
- */
-function poseUrl(): string {
-  const asked = new URLSearchParams(location.search).get("car");
-  if (asked === null || asked === "") {
-    return "/world";
-  }
-  return `http://${asked.includes(":") ? asked : `${asked}:8081`}/world`;
-}
-
-function element<T extends HTMLElement>(id: string): T {
-  const found = document.getElementById(id);
-  if (found === null) {
-    throw new Error(`the page is missing #${id}`);
-  }
-  return found as T;
-}
 
 /** Metres to pixels, chosen so the whole run stays on screen. */
 interface View {
@@ -180,13 +145,6 @@ function render(canvas: HTMLCanvasElement, world: World) {
   drawCar(context, view, world);
 }
 
-function readouts(world: World) {
-  element("pose").textContent =
-    `${world.x.toFixed(2)} m · ${world.y.toFixed(2)} m · ${world.heading.toFixed(0)}°`;
-  element("speed").textContent = `${Math.round(world.speedCms * 0.036)} km/h`;
-  element("distance").textContent = `${travelled(world).toFixed(1)} m`;
-}
-
 function travelled(world: World): number {
   let total = 0;
   let previous: [number, number] | undefined;
@@ -199,26 +157,20 @@ function travelled(world: World): number {
   return total;
 }
 
-function start() {
-  const canvas = element<HTMLCanvasElement>("track");
-  const link = element("link");
-  const address = poseUrl();
-  element("car").textContent = address === "/world" ? "ce banc" : address;
+export interface TrackReadouts {
+  pose: HTMLElement;
+  speed: HTMLElement;
+  distance: HTMLElement;
+}
 
-  const source = new EventSource(address);
-  source.onopen = () => {
-    link.textContent = "la voiture répond";
-    link.style.color = TRAIL;
-  };
-  source.onerror = () => {
-    link.textContent = `aucune réponse de ${address}`;
-    link.style.color = MUTED;
-  };
+export function mountTrack(canvas: HTMLCanvasElement, readouts: TrackReadouts): void {
+  const source = new EventSource("/world");
   source.onmessage = (event) => {
     const world = JSON.parse(event.data) as World;
     render(canvas, world);
-    readouts(world);
+    readouts.pose.textContent =
+      `${world.x.toFixed(2)} m · ${world.y.toFixed(2)} m · ${world.heading.toFixed(0)}°`;
+    readouts.speed.textContent = `${Math.round(world.speedCms * 0.036)} km/h`;
+    readouts.distance.textContent = `${travelled(world).toFixed(1)} m`;
   };
 }
-
-start();

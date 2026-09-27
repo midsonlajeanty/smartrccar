@@ -8,7 +8,9 @@
 
 import { watch, type Snapshot } from "./bench";
 import { listen } from "./keyboard";
+import { secondsLeft, watchPairing, type Pairing } from "./pairing";
 import { READOUTS } from "./readouts";
+import { mountTrack } from "./track";
 import "./console.css";
 
 /** Past this, the link is shown as broken rather than merely quiet. */
@@ -59,6 +61,32 @@ function start(): void {
   const link = element("link");
   const state = element("state");
   listen();
+
+  mountTrack(element<HTMLCanvasElement>("track"), {
+    pose: element("pose"),
+    speed: element("speed"),
+    distance: element("distance"),
+  });
+
+  const qr = element<HTMLImageElement>("pairing-qr");
+  const code = element("pairing-code");
+  const expiry = element("pairing-expiry");
+  let screen: Pairing = { code: "", expiresAt: "", pairingUrl: "", attached: false };
+
+  watchPairing((next) => {
+    screen = next;
+    qr.hidden = !next.attached;
+    if (next.attached) {
+      qr.src = `/pairing.svg?at=${Date.now()}`;
+    }
+    code.textContent = next.attached ? next.code : "- - - - - -";
+  });
+
+  setInterval(() => {
+    expiry.textContent = screen.attached
+      ? `expire dans ${secondsLeft(screen.expiresAt)} s`
+      : "voiture détachée du serveur";
+  }, 500);
 
   watch((snapshot) => {
     for (const readout of READOUTS) {
