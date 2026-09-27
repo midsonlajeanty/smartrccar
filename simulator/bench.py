@@ -39,13 +39,18 @@ DIRECTIONS = frozenset({"up", "down", "left", "right"})
 class Bench:
     """Plays the part of the phone: sends commands, listens to telemetry."""
 
-    def __init__(self, car_host: str, recorder: Recorder | None) -> None:
+    def __init__(
+        self,
+        car_host: str,
+        recorder: Recorder | None,
+        telemetry_port: int = TELEMETRY_PORT,
+    ) -> None:
         self._car = (car_host, CONTROL_PORT)
         self._recorder = recorder
         self._control = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._telemetry = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._telemetry.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self._telemetry.bind(("0.0.0.0", TELEMETRY_PORT))
+        self._telemetry.bind(("0.0.0.0", telemetry_port))
         self._telemetry.settimeout(0.2)
 
         self._lock = threading.Lock()

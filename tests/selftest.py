@@ -5,9 +5,13 @@ Run: make selftest
 
 from __future__ import annotations
 
+import json
 import math
+import socket
 import sys
+import threading
 from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,7 +20,7 @@ from contract.protocol import ControlFlags, MessageType, encode_control, frame
 from contract.smartrccar.v1.rc_pb2 import ControlCommand
 from daemon.adapters import pairing_qr
 from daemon.adapters.fake_clock import FakeClock
-from daemon.adapters.gateway_client import PairingScreen
+from daemon.adapters.gateway_client import Announcement, GatewayClient, PairingScreen
 from daemon.adapters.sim_driver import SimDriver
 from daemon.adapters.sim_world import TRAIL_STEP_M, Pose, SimWorld
 from daemon.domain.controller import DriveController
@@ -29,6 +33,8 @@ from daemon.domain.safety import (
     steering_limit,
 )
 from daemon.domain.state import CarState, DriverCommand, VehicleReading
+from simulator import console
+from simulator.bench import Bench
 from simulator.recording import Recorder, Way, read
 
 FULL_BATTERY = VehicleReading(speed_cms=0, battery_mv=12600, temp_c=24, rssi_dbm=-50)
@@ -356,6 +362,149 @@ def test_the_qr_carries_the_link_it_was_given() -> None:
     check(len(drawing) > 200, f"suspiciously small drawing: {len(drawing)} bytes")
 
 
+def _started(handler: type[BaseHTTPRequestHandler]) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def _fake_car(body: bytes, status: int = 200) -> type[BaseHTTPRequestHandler]:
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt: str, *args: object) -> None:
+            pass
+
+        def do_GET(self) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    return Handler
+
+
+def _ask(port: int, path: str) -> tuple[int, dict[str, str], bytes]:
+    with socket.create_connection(("127.0.0.1", port), timeout=3) as link:
+        link.sendall(
+            f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: keep-alive\r\n\r\n".encode()
+        )
+        raw = b""
+        while b"\r\n\r\n" not in raw:
+            chunk = link.recv(4096)
+            if not chunk:
+                break
+            raw += chunk
+        head, _, body = raw.partition(b"\r\n\r\n")
+        lines = head.decode().split("\r\n")
+        status = int(lines[0].split()[1])
+        headers = {
+            name.strip().lower(): value.strip()
+            for name, _, value in (line.partition(":") for line in lines[1:])
+        }
+        declared = headers.get("content-length")
+        if declared is not None:
+            while len(body) < int(declared):
+                chunk = link.recv(4096)
+                if not chunk:
+                    break
+                body += chunk
+        return status, headers, body
+
+
+def _through_console(car: ThreadingHTTPServer, path: str) -> tuple[int, dict[str, str], bytes]:
+    relay = _started(
+        console.make_handler(Bench("127.0.0.1", None, 0), "127.0.0.1", car.server_address[1])
+    )
+    try:
+        return _ask(relay.server_address[1], path)
+    finally:
+        relay.shutdown()
+        relay.server_close()
+
+
+def test_the_console_relays_a_body_the_browser_can_see_the_end_of() -> None:
+    payload = b'{"code":"471908","attached":true}'
+    car = _started(_fake_car(payload))
+    try:
+        status, headers, body = _through_console(car, "/pairing")
+    finally:
+        car.shutdown()
+        car.server_close()
+    check(status == 200, f"unexpected status: {status}")
+    check(body == payload, f"the relay changed the body: {body!r}")
+    ended = "content-length" in headers or headers.get("connection") == "close"
+    check(ended, "a browser holding the connection open would wait forever for the end")
+
+
+def test_the_console_passes_on_a_refusal_instead_of_blaming_the_network() -> None:
+    car = _started(_fake_car(b'{"error":"no pairing yet"}', status=404))
+    try:
+        status, _, _ = _through_console(car, "/pairing")
+    finally:
+        car.shutdown()
+        car.server_close()
+    check(status == 404, f"a car with no code yet must not look unreachable: got {status}")
+
+
+def _fake_gateway(answering: dict[str, bool]) -> type[BaseHTTPRequestHandler]:
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt: str, *args: object) -> None:
+            pass
+
+        def do_POST(self) -> None:
+            self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            if not answering["up"]:
+                self.send_response(503)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            body = json.dumps(
+                {
+                    "carId": "sim-car",
+                    "pairingCode": "471908",
+                    "expiresAt": "2026-09-27T12:00:00Z",
+                    "pairingUrl": "smartrccar://pair?gateway=https%3A%2F%2Fg&code=471908",
+                    "status": "ONLINE",
+                    "lastSeenAt": "2026-09-27T11:59:00Z",
+                    "sessionId": None,
+                }
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    return Handler
+
+
+def test_a_gateway_that_goes_silent_detaches_the_screen() -> None:
+    answering = {"up": True}
+    server = _started(_fake_gateway(answering))
+    client = GatewayClient(
+        f"http://127.0.0.1:{server.server_address[1]}",
+        Announcement(car_id="sim-car", host="10.0.0.5", control_port=9000, telemetry_port=9001),
+    )
+    try:
+        check(client._register(), "the fake gateway answered, so registering must succeed")
+        check(client.screen.attached, "an answered registration attaches the screen")
+
+        answering["up"] = False
+        client._heartbeat()
+        check(
+            not client.screen.attached,
+            "a gateway that stopped answering must not leave a stale code on screen",
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 TESTS: list[Callable[[], None]] = [
     test_fresh_command_is_applied,
     test_throttle_decays_between_150_and_300_ms,
@@ -373,6 +522,8 @@ TESTS: list[Callable[[], None]] = [
     test_end_to_end_losing_the_driver_puts_the_car_in_safety,
     test_telemetry_round_trips,
     test_a_recording_round_trips,
+    test_the_console_relays_a_body_the_browser_can_see_the_end_of,
+    test_the_console_passes_on_a_refusal_instead_of_blaming_the_network,
     test_a_standing_car_does_not_turn_on_the_spot,
     test_driving_straight_covers_the_distance_it_should,
     test_steering_right_turns_right,
@@ -383,6 +534,7 @@ TESTS: list[Callable[[], None]] = [
     test_the_screen_keeps_what_the_gateway_answered,
     test_an_answer_without_a_link_is_not_an_attachment,
     test_a_detached_screen_offers_nothing_to_draw,
+    test_a_gateway_that_goes_silent_detaches_the_screen,
     test_the_qr_carries_the_link_it_was_given,
 ]
 
