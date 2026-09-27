@@ -63,9 +63,9 @@ function start(): void {
   listen();
 
   mountTrack(element<HTMLCanvasElement>("track"), {
-    pose: element("pose"),
-    speed: element("speed"),
-    distance: element("distance"),
+    pose: element("track-pose"),
+    speed: element("track-speed"),
+    distance: element("track-distance"),
   });
 
   const qr = element<HTMLImageElement>("pairing-qr");
