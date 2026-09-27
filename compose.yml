@@ -6,6 +6,8 @@ services:
       dockerfile: gateway/Dockerfile
     restart: unless-stopped
     expose: ["8080"]
+    environment:
+      RC_PUBLIC_URL: ${RC_PUBLIC_URL:-}
     healthcheck:
       test: ["CMD", "sh", "-c", "curl -fsS -o /dev/null -X POST http://127.0.0.1:8080/api/v1/pair || [ $$? = 22 ]"]
       interval: 15s

@@ -132,16 +132,28 @@ bicyclette lui donne un cap et une trajectoire, et deux choses en découlent :
   La position n'est pas dans `rc.proto` et n'y sera pas : une voiture réelle
   ne sait pas où elle est, et le contrat est partagé par les trois projets.
 
-La console du banc d'essai a donc une deuxième page, `piste.html` : la
-voiture vue de dessus, les portes, et la ligne réellement parcourue.
+La console montre tout le système sur une seule page : la voiture qui se
+publie avec son code et son QR code, la piste vue de dessus avec la ligne
+parcourue, l'image de sa caméra, la télémétrie et la manette.
 
 ```bash
-make devstack                      # voiture, serveur et console
-open http://127.0.0.1:8000/piste.html
+make devstack
+open http://127.0.0.1:8000
 ```
 
-Pour regarder une voiture qui tourne sur une autre machine, ajoute son
-adresse : `piste.html?car=192.168.1.20`.
+Le QR code porte l'adresse du serveur d'appairage **et** le code courant. Le
+scanner, c'est dire au téléphone où chercher et avec quel code, en un geste :
+plus besoin de reconstruire l'application pour changer de serveur.
+
+Deux réglages côté serveur d'appairage, par variables d'environnement :
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `RC_PUBLIC_URL` | déduite de la requête | l'adresse que le téléphone doit appeler |
+| `RC_PAIRING_SCHEME` | `smartrccar` | `smartrccar` pour un lien qui marche hors ligne, `https` pour un lien qu'un scanner générique ouvre sans broncher |
+
+Derrière un proxy, `RC_PUBLIC_URL` n'est pas facultative : sans elle le serveur
+se croit sur `http://localhost:8080` et le QR envoie le téléphone nulle part.
 
 ## La vidéo
 
