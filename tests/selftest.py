@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 from contract.protocol import ControlFlags, MessageType, encode_control, frame
 from contract.smartrccar.v1.rc_pb2 import ControlCommand
 from daemon.adapters.fake_clock import FakeClock
+from daemon.adapters.gateway_client import PairingScreen
 from daemon.adapters.sim_driver import SimDriver
 from daemon.adapters.sim_world import TRAIL_STEP_M, Pose, SimWorld
 from daemon.domain.controller import DriveController
@@ -317,6 +318,37 @@ def test_the_trail_only_keeps_points_worth_drawing() -> None:
     assert min(gaps) >= TRAIL_STEP_M - 1e-9, f"points too close: {min(gaps):.3f} m"
 
 
+def test_a_car_that_never_reached_the_gateway_shows_nothing() -> None:
+    screen = PairingScreen.DETACHED
+    check(not screen.attached, "a car that never registered is not attached")
+    check(screen.code == "", "it must not invent a code")
+    check(screen.pairing_url == "", "and it must not invent a link")
+
+
+def test_the_screen_keeps_what_the_gateway_answered() -> None:
+    screen = PairingScreen.of(
+        {
+            "pairingCode": "471908",
+            "expiresAt": "2026-09-27T12:00:00Z",
+            "pairingUrl": "smartrccar://pair?gateway=https%3A%2F%2Fg&code=471908",
+        }
+    )
+    check(screen.attached, "an answered registration is an attachment")
+    check(screen.code == "471908", f"wrong code: {screen.code}")
+    check(screen.pairing_url.endswith("code=471908"), "the link must be the one it was given")
+
+
+def test_an_answer_without_a_link_is_not_an_attachment() -> None:
+    screen = PairingScreen.of({"pairingCode": "471908", "expiresAt": "2026-09-27T12:00:00Z"})
+    check(not screen.attached, "a gateway too old to send a link cannot be shown as attached")
+
+
+def test_a_detached_screen_offers_nothing_to_draw() -> None:
+    snapshot = PairingScreen.DETACHED.as_snapshot()
+    check(snapshot["attached"] is False, "a detached car says so")
+    check(snapshot["pairingUrl"] == "", "and there is nothing to turn into a QR code")
+
+
 TESTS: list[Callable[[], None]] = [
     test_fresh_command_is_applied,
     test_throttle_decays_between_150_and_300_ms,
@@ -340,6 +372,10 @@ TESTS: list[Callable[[], None]] = [
     test_steering_left_turns_left,
     test_steering_left_and_right_cancel_out,
     test_the_trail_only_keeps_points_worth_drawing,
+    test_a_car_that_never_reached_the_gateway_shows_nothing,
+    test_the_screen_keeps_what_the_gateway_answered,
+    test_an_answer_without_a_link_is_not_an_attachment,
+    test_a_detached_screen_offers_nothing_to_draw,
 ]
 
 
