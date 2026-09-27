@@ -27,7 +27,7 @@ from simulator.bench import Bench
 
 WEB_ROOT = Path(__file__).with_name("web") / "dist"
 SNAPSHOT_PERIOD_S = 0.1
-RELAYED = ("/world", "/stream")
+RELAYED = ("/world", "/stream", "/pairing")
 
 
 class ConsoleNotBuilt(SystemExit):
