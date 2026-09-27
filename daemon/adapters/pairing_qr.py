@@ -11,6 +11,6 @@ BORDER = 2
 def svg(url: str) -> bytes:
     buffer = io.BytesIO()
     segno.make(url, error="m").save(
-        buffer, kind="svg", scale=SCALE, border=BORDER, dark="#ffffff", light=None
+        buffer, kind="svg", scale=SCALE, border=BORDER, dark="#000000", light="#ffffff"
     )
     return buffer.getvalue()

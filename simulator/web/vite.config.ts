@@ -1,8 +1,5 @@
 import { defineConfig } from "vite";
 
-// The console is served by simulator/console.py from dist/, on the same
-// origin as the bench. During `bun run dev`, Vite proxies the two bench
-// endpoints so the page behaves exactly as it does once built.
 const BENCH = "http://127.0.0.1:8000";
 
 export default defineConfig({
@@ -13,6 +10,9 @@ export default defineConfig({
     proxy: {
       "/events": { target: BENCH, changeOrigin: true },
       "/input": { target: BENCH, changeOrigin: true },
+      "/world": { target: BENCH, changeOrigin: true },
+      "/stream": { target: BENCH, changeOrigin: true },
+      "/pairing": { target: BENCH, changeOrigin: true },
     },
   },
 });

@@ -125,8 +125,8 @@ class GatewayClient:
                 # A fresh code every minute, as the driver's screen promises.
                 if self._register():
                     since_register = 0.0
-            else:
-                self._heartbeat()
+            elif not self._heartbeat():
+                since_register = register_period_s
             self._stop.wait(heartbeat_period_s)
             since_register += heartbeat_period_s
 
@@ -150,10 +150,11 @@ class GatewayClient:
         logger.info("=" * 34)
         return True
 
-    def _heartbeat(self) -> None:
+    def _heartbeat(self) -> bool:
         answer = self._post("/cars/heartbeat", {"carId": self._car.car_id})
         if answer is None:
-            return
+            self._screen = PairingScreen.DETACHED
+            return False
         self._complained = False
 
         # The heartbeat is how the car learns a driver took it, and therefore
@@ -166,6 +167,7 @@ class GatewayClient:
                 self._on_session(session)
             except Exception:
                 logger.exception("could not join the video session %s", session)
+        return True
 
     def _post(self, path: str, body: dict[str, object]) -> dict[str, object] | None:
         request = urllib.request.Request(

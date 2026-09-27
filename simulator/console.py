@@ -51,7 +51,9 @@ def _served_file(path: str) -> Path:
     return candidate
 
 
-def make_handler(bench: Bench, car_host: str) -> type[BaseHTTPRequestHandler]:
+def make_handler(
+    bench: Bench, car_host: str, car_port: int = VIDEO_PORT
+) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -90,18 +92,25 @@ def make_handler(bench: Bench, car_host: str) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(body)
 
         def _relay(self, car_url: str) -> None:
-            """Pipe one of the car's feeds through, chunk by chunk."""
             try:
                 upstream = urllib.request.urlopen(car_url, timeout=5)
+            except urllib.error.HTTPError as refusal:
+                self._headers(refusal.code, "text/plain", 0)
+                return
             except (urllib.error.URLError, OSError):
                 self._headers(502, "text/plain", 0)
                 return
             with upstream:
+                declared = upstream.headers.get("Content-Length")
                 self.send_response(200)
                 self.send_header(
                     "Content-Type", upstream.headers.get("Content-Type", "text/plain")
                 )
                 self.send_header("Cache-Control", "no-store")
+                if declared is None:
+                    self.close_connection = True
+                else:
+                    self.send_header("Content-Length", declared)
                 self.end_headers()
                 with contextlib.suppress(BrokenPipeError, ConnectionResetError, OSError):
                     shutil.copyfileobj(upstream, self.wfile, 4096)
@@ -110,7 +119,7 @@ def make_handler(bench: Bench, car_host: str) -> type[BaseHTTPRequestHandler]:
             if self.path.startswith("/events"):
                 self._stream_events()
             elif self.path.startswith(RELAYED):
-                self._relay(f"http://{car_host}:{VIDEO_PORT}{self.path}")
+                self._relay(f"http://{car_host}:{car_port}{self.path}")
             else:
                 self._serve_file()
 
@@ -138,9 +147,10 @@ def serve(
     port: int,
     car_host: str = "127.0.0.1",
     bind_host: str = "127.0.0.1",
+    car_port: int = VIDEO_PORT,
 ) -> ThreadingHTTPServer:
     if not (WEB_ROOT / "index.html").exists():
         raise ConsoleNotBuilt
-    server = ThreadingHTTPServer((bind_host, port), make_handler(bench, car_host))
+    server = ThreadingHTTPServer((bind_host, port), make_handler(bench, car_host, car_port))
     server.daemon_threads = True
     return server

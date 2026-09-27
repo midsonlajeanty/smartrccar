@@ -8,8 +8,13 @@ import signal
 from collections.abc import Callable
 from types import FrameType
 
-from daemon.adapters.gateway_client import Announcement, GatewayClient, local_address
-from daemon.adapters.mjpeg_server import DETACHED, MjpegServer
+from daemon.adapters.gateway_client import (
+    Announcement,
+    GatewayClient,
+    PairingScreen,
+    local_address,
+)
+from daemon.adapters.mjpeg_server import MjpegServer
 from daemon.adapters.sim_driver import SimDriver
 from daemon.adapters.sim_world import GATES
 from daemon.adapters.system_clock import SystemClock
@@ -100,7 +105,9 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
             video,
             config.video_fps,
             build_world_snapshot(driver),
-            lambda: gateway.screen.as_snapshot() if gateway is not None else DETACHED,
+            lambda: (
+                gateway.screen if gateway is not None else PairingScreen.DETACHED
+            ).as_snapshot(),
         )
         stream.start()
         if config.signaling_url:
