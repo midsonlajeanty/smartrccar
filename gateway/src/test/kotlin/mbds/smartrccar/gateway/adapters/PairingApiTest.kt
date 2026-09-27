@@ -1,5 +1,6 @@
 package mbds.smartrccar.gateway.adapters
 
+import kotlin.test.assertTrue
 import tools.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -38,6 +39,22 @@ class PairingApiTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content("""{"code":"$code","driverId":"$driver"}""")
     )
+
+    @Test
+    fun `registering hands the car a link a phone can scan`() {
+        val body =
+            """{"carId":"car-link-1","host":"10.0.0.5","controlPort":9000,"telemetryPort":9001}"""
+        val response = mvc.perform(
+            post("/api/v1/cars/register").contentType(MediaType.APPLICATION_JSON).content(body)
+        ).andExpect(status().isOk).andReturn().response.contentAsString
+
+        val tree = json.readTree(response)
+        val code = tree.get("pairingCode").asText()
+        val link = tree.get("pairingUrl").asText()
+
+        assertTrue(link.startsWith("smartrccar://pair?gateway="), "unexpected link: $link")
+        assertTrue(link.endsWith("&code=$code"), "the link must carry the code it was issued with")
+    }
 
     @Test
     fun `a full pairing gives the phone the address of the car`() {

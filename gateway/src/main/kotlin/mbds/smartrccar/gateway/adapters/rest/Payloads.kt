@@ -19,6 +19,7 @@ data class RegisterResponse(
     val carId: String,
     val pairingCode: String,
     val expiresAt: Instant,
+    val pairingUrl: String,
 )
 
 data class HeartbeatRequest(val carId: String)
