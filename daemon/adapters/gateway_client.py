@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import ClassVar
 
 logger = logging.getLogger("rc.gateway")
 
@@ -51,6 +52,41 @@ def local_address() -> str:
         probe.close()
 
 
+@dataclass(frozen=True)
+class PairingScreen:
+    code: str = ""
+    expires_at: str = ""
+    pairing_url: str = ""
+    attached: bool = False
+
+    def as_snapshot(self) -> dict[str, object]:
+        return {
+            "code": self.code,
+            "expiresAt": self.expires_at,
+            "pairingUrl": self.pairing_url,
+            "attached": self.attached,
+        }
+
+    @staticmethod
+    def of(answer: dict[str, object]) -> PairingScreen:
+        code = answer.get("pairingCode")
+        url = answer.get("pairingUrl")
+        expires = answer.get("expiresAt")
+        if not isinstance(code, str) or not isinstance(url, str) or not url:
+            return PairingScreen.DETACHED
+        return PairingScreen(
+            code=code,
+            expires_at=expires if isinstance(expires, str) else "",
+            pairing_url=url,
+            attached=True,
+        )
+
+    DETACHED: ClassVar[PairingScreen]
+
+
+PairingScreen.DETACHED = PairingScreen()
+
+
 class GatewayClient:
     def __init__(
         self,
@@ -64,6 +100,11 @@ class GatewayClient:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._complained = False
+        self._screen = PairingScreen.DETACHED
+
+    @property
+    def screen(self) -> PairingScreen:
+        return self._screen
 
     def start(self, register_period_s: float, heartbeat_period_s: float) -> None:
         self._thread = threading.Thread(
@@ -100,11 +141,11 @@ class GatewayClient:
             },
         )
         if answer is None:
+            self._screen = PairingScreen.DETACHED
             return False
-        code = answer.get("pairingCode", "??????")
-        # The car has no screen yet, so the log is its screen.
+        self._screen = PairingScreen.of(answer)
         logger.info("=" * 34)
-        logger.info("  pairing code   %s", code)
+        logger.info("  pairing code   %s", self._screen.code or "??????")
         logger.info("  reachable at   %s", self._car.host)
         logger.info("=" * 34)
         return True
