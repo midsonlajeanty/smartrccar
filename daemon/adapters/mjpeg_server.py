@@ -22,6 +22,7 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from daemon.adapters import pairing_qr
 from daemon.ports import VideoSource
 
 logger = logging.getLogger("rc.video")
@@ -29,14 +30,26 @@ logger = logging.getLogger("rc.video")
 BOUNDARY = "rcframe"
 STREAM_PATH = "/stream"
 WORLD_PATH = "/world"
+PAIRING_PATH = "/pairing"
+PAIRING_IMAGE_PATH = "/pairing.svg"
 WORLD_PERIOD_S = 0.1
+DETACHED: dict[str, object] = {
+    "code": "",
+    "expiresAt": "",
+    "pairingUrl": "",
+    "attached": False,
+}
 
 # What the car is: a snapshot the bench can draw without asking anything else.
 WorldSnapshot = Callable[[], dict[str, object]]
+PairingSnapshot = Callable[[], dict[str, object]]
 
 
 def make_handler(
-    video: VideoSource, fps: int, world: WorldSnapshot | None
+    video: VideoSource,
+    fps: int,
+    world: WorldSnapshot | None,
+    pairing: PairingSnapshot | None,
 ) -> type[BaseHTTPRequestHandler]:
     period_s = 1 / fps
 
@@ -47,6 +60,12 @@ def make_handler(
             pass
 
         def do_GET(self) -> None:
+            if self.path.startswith(PAIRING_IMAGE_PATH):
+                self._serve_pairing_image()
+                return
+            if self.path.startswith(PAIRING_PATH):
+                self._send_json(pairing() if pairing is not None else DETACHED)
+                return
             if self.path.startswith(WORLD_PATH):
                 self._stream_world()
                 return
@@ -100,6 +119,29 @@ def make_handler(
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
+        def _serve_pairing_image(self) -> None:
+            screen = pairing() if pairing is not None else DETACHED
+            url = screen.get("pairingUrl")
+            if not screen.get("attached") or not isinstance(url, str) or not url:
+                self.send_response(404)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            drawing = pairing_qr.svg(url)
+            self._send_bytes(drawing, "image/svg+xml")
+
+        def _send_json(self, payload: dict[str, object]) -> None:
+            self._send_bytes(json.dumps(payload).encode(), "application/json")
+
+        def _send_bytes(self, body: bytes, kind: str) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+
     return Handler
 
 
@@ -111,8 +153,11 @@ class MjpegServer:
         video: VideoSource,
         fps: int,
         world: WorldSnapshot | None = None,
+        pairing: PairingSnapshot | None = None,
     ) -> None:
-        self._server = ThreadingHTTPServer((host, port), make_handler(video, fps, world))
+        self._server = ThreadingHTTPServer(
+            (host, port), make_handler(video, fps, world, pairing)
+        )
         self._server.daemon_threads = True
         self._host = host
         self._port = port
