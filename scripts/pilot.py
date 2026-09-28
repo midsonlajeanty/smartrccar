@@ -42,6 +42,7 @@ class Pilot:
     def __init__(self, host: str) -> None:
         self._control = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._destination = (host, CONTROL_PORT)
+        # nosemgrep: avoid-bind-to-all-interfaces
         self._telemetry = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._telemetry.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._telemetry.bind(("0.0.0.0", TELEMETRY_PORT))

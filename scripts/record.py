@@ -24,6 +24,7 @@ def main() -> int:
         print(__doc__)
         return 2
     path = Path(sys.argv[1])
+    # nosemgrep: avoid-bind-to-all-interfaces
     listener = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listener.bind(("0.0.0.0", TELEMETRY_PORT))

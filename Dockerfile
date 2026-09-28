@@ -15,6 +15,9 @@ COPY tests tests
 RUN uv sync --locked && ./scripts/generate_proto.sh
 
 
+RUN useradd --system --create-home --uid 10001 rc && chown -R rc:rc /app
+USER rc
+
 EXPOSE 8000
 ENTRYPOINT ["uv", "run", "python", "scripts/devstack.py", \
             "--no-gateway", "--bind", "0.0.0.0"]

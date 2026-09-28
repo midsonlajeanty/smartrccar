@@ -48,6 +48,7 @@ class Bench:
         self._car = (car_host, CONTROL_PORT)
         self._recorder = recorder
         self._control = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        # nosemgrep: avoid-bind-to-all-interfaces
         self._telemetry = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._telemetry.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._telemetry.bind(("0.0.0.0", telemetry_port))

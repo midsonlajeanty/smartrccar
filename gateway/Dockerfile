@@ -18,5 +18,8 @@ WORKDIR /app
 COPY --from=build /src/gateway/build/libs/*.jar /tmp/libs/
 RUN find /tmp/libs -name '*.jar' ! -name '*-plain.jar' -exec mv {} /app/gateway.jar \; \
     && rm -rf /tmp/libs
+RUN useradd --system --create-home --uid 10001 rc && chown -R rc:rc /app
+USER rc
+
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/gateway.jar"]
