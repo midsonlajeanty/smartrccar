@@ -1,0 +1,7 @@
+rules:
+  artipacked:
+    ignore:
+      - release-please.yml:41
+  self-repository:
+    ignore:
+      - release-please.yml

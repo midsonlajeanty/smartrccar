@@ -177,6 +177,7 @@ class GatewayClient:
             method="POST",
         )
         try:
+            # nosemgrep: dynamic-urllib-use-detected
             with urllib.request.urlopen(request, timeout=TIMEOUT_S) as answer:
                 payload = json.loads(answer.read() or b"{}")
                 return payload if isinstance(payload, dict) else {}

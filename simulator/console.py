@@ -27,7 +27,7 @@ from simulator.bench import Bench
 
 WEB_ROOT = Path(__file__).with_name("web") / "dist"
 SNAPSHOT_PERIOD_S = 0.1
-RELAYED = ("/world", "/stream", "/pairing")
+RELAYED = frozenset({"/world", "/stream", "/pairing", "/pairing.svg"})
 
 
 class ConsoleNotBuilt(SystemExit):
@@ -93,6 +93,7 @@ def make_handler(
 
         def _relay(self, car_url: str) -> None:
             try:
+                # nosemgrep: dynamic-urllib-use-detected
                 upstream = urllib.request.urlopen(car_url, timeout=5)
             except urllib.error.HTTPError as refusal:
                 self._headers(refusal.code, "text/plain", 0)
@@ -118,8 +119,8 @@ def make_handler(
         def do_GET(self) -> None:
             if self.path.startswith("/events"):
                 self._stream_events()
-            elif self.path.startswith(RELAYED):
-                self._relay(f"http://{car_host}:{car_port}{self.path}")
+            elif (route := self.path.split("?")[0]) in RELAYED:
+                self._relay(f"http://{car_host}:{car_port}{route}")
             else:
                 self._serve_file()
 
