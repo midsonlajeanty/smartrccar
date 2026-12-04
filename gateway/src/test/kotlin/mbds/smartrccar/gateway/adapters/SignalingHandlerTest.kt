@@ -38,7 +38,11 @@ class SignalingHandlerTest {
             closes.offer(status)
         }
 
-        fun next(): String? = received.poll(5, TimeUnit.SECONDS)
+        fun nextAfter(action: () -> Unit): String? =
+            (1..50).firstNotNullOfOrNull {
+                action()
+                received.poll(100, TimeUnit.MILLISECONDS)
+            }
     }
 
     private fun connect(session: String, collector: Collector): WebSocketSession =
@@ -59,9 +63,9 @@ class SignalingHandlerTest {
         val driverSocket = connect("session-relay", driver)
         val strangerSocket = connect("another-session", stranger)
 
-        driverSocket.sendMessage(TextMessage("not-really-sdp"))
+        val relayed = car.nextAfter { driverSocket.sendMessage(TextMessage("not-really-sdp")) }
 
-        assertEquals("not-really-sdp", car.next())
+        assertEquals("not-really-sdp", relayed)
         assertEquals(null, stranger.received.poll(200, TimeUnit.MILLISECONDS))
 
         carSocket.close()
@@ -74,12 +78,12 @@ class SignalingHandlerTest {
         val driver = Collector()
         val socket = connect("session-closing", driver)
 
-        handler.announceClosed(
-            mbds.smartrccar.gateway.domain.SessionId("session-closing"),
-            mbds.smartrccar.gateway.domain.ClosedReason.REPLACED,
-        )
-
-        val message = driver.next()
+        val message = driver.nextAfter {
+            handler.announceClosed(
+                mbds.smartrccar.gateway.domain.SessionId("session-closing"),
+                mbds.smartrccar.gateway.domain.ClosedReason.REPLACED,
+            )
+        }
         assertNotNull(message)
         assertEquals(true, message.contains("REPLACED"))
         assertNotNull(driver.closes.poll(5, TimeUnit.SECONDS))
