@@ -3,7 +3,7 @@ plugins {
     kotlin("plugin.spring") version "2.4.10"
     id("org.springframework.boot") version "4.1.1"
     id("io.spring.dependency-management") version "1.1.7"
-    id("com.squareup.wire") version "6.4.7"
+    id("com.squareup.wire") version "7.2.2"
 }
 
 group = "mbds.smartrccar"
