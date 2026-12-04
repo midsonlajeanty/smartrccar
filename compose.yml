@@ -22,6 +22,12 @@ services:
     expose: ["8000"]
     depends_on:
       - gateway
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/pairing', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     environment:
       RC_GATEWAY_URL: http://gateway:8080/api/v1
       # nosemgrep: detect-insecure-websocket
