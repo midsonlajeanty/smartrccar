@@ -26,6 +26,9 @@ logger = logging.getLogger("rc.gateway")
 
 TIMEOUT_S = 4.0
 
+# Cloudflare answers 403 to the default Python-urllib name.
+USER_AGENT = "smartrccar-daemon"
+
 
 @dataclass(frozen=True)
 class Announcement:
@@ -173,7 +176,7 @@ class GatewayClient:
         request = urllib.request.Request(
             url=f"{self._base}{path}",
             data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
             method="POST",
         )
         try:

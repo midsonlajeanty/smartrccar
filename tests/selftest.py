@@ -449,7 +449,9 @@ def test_the_console_passes_on_a_refusal_instead_of_blaming_the_network() -> Non
     check(status == 404, f"a car with no code yet must not look unreachable: got {status}")
 
 
-def _fake_gateway(answering: dict[str, bool]) -> type[BaseHTTPRequestHandler]:
+def _fake_gateway(
+    answering: dict[str, bool], callers: list[str] | None = None
+) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -458,6 +460,8 @@ def _fake_gateway(answering: dict[str, bool]) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:
             self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            if callers is not None:
+                callers.append(self.headers.get("User-Agent", ""))
             if not answering["up"]:
                 self.send_response(503)
                 self.send_header("Content-Length", "0")
@@ -505,6 +509,21 @@ def test_a_gateway_that_goes_silent_detaches_the_screen() -> None:
         server.server_close()
 
 
+def test_the_car_introduces_itself_by_name() -> None:
+    names: list[str] = []
+    server = _started(_fake_gateway({"up": True}, names))
+    client = GatewayClient(
+        f"http://127.0.0.1:{server.server_address[1]}",
+        Announcement(car_id="sim-car", host="10.0.0.5", control_port=9000, telemetry_port=9001),
+    )
+    try:
+        client._register()
+    finally:
+        server.shutdown()
+        server.server_close()
+    check(names == ["smartrccar-daemon"], f"a hosted gateway refuses anonymous cars: {names}")
+
+
 TESTS: list[Callable[[], None]] = [
     test_fresh_command_is_applied,
     test_throttle_decays_between_150_and_300_ms,
@@ -535,6 +554,7 @@ TESTS: list[Callable[[], None]] = [
     test_an_answer_without_a_link_is_not_an_attachment,
     test_a_detached_screen_offers_nothing_to_draw,
     test_a_gateway_that_goes_silent_detaches_the_screen,
+    test_the_car_introduces_itself_by_name,
     test_the_qr_carries_the_link_it_was_given,
 ]
 
