@@ -46,8 +46,8 @@ fun configuredVideoPath(): VideoPath =
 fun VideoPane(
     endpoint: CarEndpoint,
     sessionId: String,
+    signalingUrl: String,
     modifier: Modifier = Modifier,
-    signalingUrl: String = "${BuildConfig.GATEWAY_URL.replaceFirst("http", "ws")}/ws/signaling",
     path: VideoPath = configuredVideoPath(),
 ) {
     if (path == VideoPath.MJPEG) {

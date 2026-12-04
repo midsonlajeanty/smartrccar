@@ -82,6 +82,12 @@
     <string name="pairing_step">ÉTAPE 1 / 1</string>
     <string name="pairing_title">Code affiché par la voiture</string>
     <string name="pairing_subtitle">Six chiffres, valables 60 s.</string>
+    <string name="pairing_scan">SCANNER LE QR CODE</string>
+    <string name="pairing_scan_prompt">Vise le QR code affiché par la voiture</string>
+    <string name="pairing_gateway">serveur : %1$s</string>
+    <string name="pairing_gateway_title">Adresse du serveur</string>
+    <string name="pairing_gateway_hint">Commence par http:// ou https://</string>
+    <string name="pairing_gateway_save">ENREGISTRER</string>
     <string name="pairing_progress">%1$d/6</string>
     <string name="pairing_expires">expire dans %1$d s</string>
     <string name="pairing_key_clear">EFF.</string>

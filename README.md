@@ -206,6 +206,11 @@ taper ce code :
 cd controller && ./gradlew installDebug -Prc.gatewayUrl=http://$(ipconfig getifaddr en0):8080
 ```
 
+`SCANNER LE QR CODE` fait la même chose en un geste : le QR affiché par la
+voiture donne à l'application l'adresse du serveur et le code. L'adresse est
+mémorisée sur le téléphone, et se change aussi à la main en la touchant.
+`-Prc.gatewayUrl` ne fixe que celle du premier lancement.
+
 Si le serveur n'est pas là, la voiture le dit une fois et roule quand même :
 l'appairage sert à se trouver, pas à conduire.
 

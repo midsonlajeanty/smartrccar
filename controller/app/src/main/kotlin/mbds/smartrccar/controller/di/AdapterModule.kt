@@ -17,6 +17,7 @@ import mbds.smartrccar.controller.adapters.net.UdpControlTransport
 import mbds.smartrccar.controller.adapters.net.UdpTelemetrySource
 import mbds.smartrccar.controller.adapters.pairing.HttpPairingApi
 import mbds.smartrccar.controller.domain.EmergencyLatch
+import mbds.smartrccar.controller.domain.GatewayAddress
 import mbds.smartrccar.controller.ports.Clock
 import mbds.smartrccar.controller.ports.ControlTransport
 import mbds.smartrccar.controller.ports.PairingApi
@@ -34,8 +35,8 @@ import mbds.smartrccar.controller.ports.TelemetrySource
 @InstallIn(SingletonComponent::class)
 object AdapterModule {
 
-    /** Set at build time, so a demo on a real network needs no code change. */
-    private val GATEWAY_URL = BuildConfig.GATEWAY_URL + "/api/v1"
+    private const val GATEWAY_PREFERENCES = "gateway"
+    private const val GATEWAY_URL_KEY = "url"
     private const val DRIVER_ID = "phone"
     private const val NETWORK = "RC-CAR-4F"
 
@@ -49,7 +50,14 @@ object AdapterModule {
     fun telemetrySource(): TelemetrySource = UdpTelemetrySource()
 
     @Provides @Singleton
-    fun pairingApi(): PairingApi = HttpPairingApi(GATEWAY_URL)
+    fun gatewayAddress(@ApplicationContext context: Context): GatewayAddress {
+        val preferences = context.getSharedPreferences(GATEWAY_PREFERENCES, Context.MODE_PRIVATE)
+        val initial = preferences.getString(GATEWAY_URL_KEY, null) ?: BuildConfig.GATEWAY_URL
+        return GatewayAddress(initial) { preferences.edit().putString(GATEWAY_URL_KEY, it).apply() }
+    }
+
+    @Provides @Singleton
+    fun pairingApi(gateway: GatewayAddress): PairingApi = HttpPairingApi(gateway)
 
     @Provides @Singleton
     fun emergencyLatch(): EmergencyLatch = EmergencyLatch()

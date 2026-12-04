@@ -1,22 +1,28 @@
 package mbds.smartrccar.controller
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import mbds.smartrccar.controller.adapters.input.GamepadInputSource
@@ -42,6 +48,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var gamepad: GamepadInputSource
 
+    private val pairing: PairingViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
@@ -49,8 +57,18 @@ class MainActivity : ComponentActivity() {
         goImmersive()
 
         setContent {
-            ControllerTheme { ControllerApp(gamepad) }
+            ControllerTheme { ControllerApp(gamepad, pairing) }
         }
+        if (savedInstanceState == null) openLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    private fun openLink(intent: Intent) {
+        intent.dataString?.let(pairing::scanned)
     }
 
     override fun onStart() {
@@ -84,17 +102,22 @@ class MainActivity : ComponentActivity() {
  * deliberate act, not a stray back gesture with the car still rolling.
  */
 @Composable
-private fun ControllerApp(gamepad: GamepadInputSource) {
-    val pairing: PairingViewModel = hiltViewModel()
+private fun ControllerApp(gamepad: GamepadInputSource, pairing: PairingViewModel) {
     val paired by pairing.car.collectAsState()
 
     val target = paired
     if (target == null) {
         val state by pairing.state.collectAsState()
+        val gatewayUrl by pairing.gatewayUrl.collectAsState()
+        val prompt = stringResource(R.string.pairing_scan_prompt)
+        val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+            result.contents?.let(pairing::scanned)
+        }
         LaunchedEffect(Unit) { pairing.startCountdown() }
         LaunchedEffect(Unit) { gamepad.keys.collect(pairing::press) }
         PairingScreen(
             state = state,
+            gatewayUrl = gatewayUrl,
             actions = PairingActions(
                 onDigit = pairing::digit,
                 onClear = pairing::clear,
@@ -102,6 +125,15 @@ private fun ControllerApp(gamepad: GamepadInputSource) {
                 onCancel = pairing::clear,
                 onRetry = pairing::retry,
                 onSearch = pairing::retry,
+                onScan = {
+                    scanner.launch(
+                        ScanOptions()
+                            .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                            .setBeepEnabled(false)
+                            .setPrompt(prompt)
+                    )
+                },
+                onGateway = pairing::useGateway,
             ),
         )
         return
@@ -117,6 +149,7 @@ private fun ControllerApp(gamepad: GamepadInputSource) {
             VideoPane(
                 endpoint = target.endpoint,
                 sessionId = target.sessionId,
+                signalingUrl = pairing.signalingUrl,
                 modifier = Modifier.fillMaxSize(),
             )
         },

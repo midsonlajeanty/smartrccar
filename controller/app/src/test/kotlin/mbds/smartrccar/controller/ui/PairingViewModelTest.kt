@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import mbds.smartrccar.controller.domain.GatewayAddress
 import mbds.smartrccar.controller.domain.KeypadCursor
 import mbds.smartrccar.controller.domain.PadKey
 import mbds.smartrccar.controller.ports.CarEndpoint
@@ -27,13 +28,19 @@ class PairingViewModelTest {
     private var answer: PairingOutcome =
         PairingOutcome.Paired("session-1", CarEndpoint("10.0.0.5", 9000, 9001))
 
+    private val gateway = GatewayAddress("http://10.0.2.2:8080") {}
+    private val asked = mutableListOf<Pair<String, String>>()
+
     private val api = object : PairingApi {
-        override suspend fun pair(code: String, driverId: String) = answer
+        override suspend fun pair(code: String, driverId: String): PairingOutcome {
+            asked += gateway.url.value to code
+            return answer
+        }
 
         override suspend fun hangUp(sessionId: String) = Unit
     }
 
-    private fun viewModel() = PairingViewModel(api, driverId = "phone", network = "RC-CAR-4F")
+    private fun viewModel() = PairingViewModel(api, gateway, driverId = "phone", network = "RC-CAR-4F")
 
     @Before fun before() = Dispatchers.setMain(dispatcher)
 
@@ -177,5 +184,42 @@ class PairingViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("session-1", model.car.value?.sessionId)
+    }
+
+    @Test
+    fun `a scanned link asks its own gateway with its own code`() = runTest(dispatcher) {
+        val model = viewModel()
+
+        model.scanned("smartrccar://pair?gateway=https%3A%2F%2Frc-api.example.com&code=471908")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("https://rc-api.example.com" to "471908"), asked)
+        assertEquals("session-1", model.car.value?.sessionId)
+    }
+
+    @Test
+    fun `a qr code from something else leaves the screen alone`() = runTest(dispatcher) {
+        val model = viewModel()
+        "419".forEach(model::digit)
+
+        model.scanned("https://example.com/menu")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("419", assertIs<PairingUiState.Entering>(model.state.value).code)
+        assertEquals(emptyList(), asked)
+    }
+
+    @Test
+    fun `a link opened while driving does not steal the car`() = runTest(dispatcher) {
+        val model = viewModel()
+        "419207".forEach(model::digit)
+        model.confirm()
+        testScheduler.advanceUntilIdle()
+
+        model.scanned("smartrccar://pair?gateway=https%3A%2F%2Fother.example.com&code=111111")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("http://10.0.2.2:8080" to "419207"), asked)
+        assertEquals("http://10.0.2.2:8080", gateway.url.value)
     }
 }

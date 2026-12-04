@@ -1,6 +1,7 @@
 package mbds.smartrccar.controller.ui.pairing
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,8 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,6 +45,8 @@ data class PairingActions(
     val onCancel: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onSearch: () -> Unit = {},
+    val onScan: () -> Unit = {},
+    val onGateway: (String) -> Boolean = { true },
 )
 
 /**
@@ -48,6 +58,7 @@ data class PairingActions(
 fun PairingScreen(
     state: PairingUiState,
     modifier: Modifier = Modifier,
+    gatewayUrl: String = "",
     actions: PairingActions = PairingActions(),
 ) {
     Row(
@@ -63,7 +74,7 @@ fun PairingScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (state) {
-                is PairingUiState.Entering -> EnteringPanel(state)
+                is PairingUiState.Entering -> EnteringPanel(state, gatewayUrl, actions)
                 is PairingUiState.Checking -> CheckingPanel(state, actions)
                 is PairingUiState.Refused -> RefusedPanel(state, actions)
                 is PairingUiState.Offline -> OfflinePanel(state, actions)
@@ -83,11 +94,61 @@ fun PairingScreen(
 }
 
 @Composable
-private fun EnteringPanel(state: PairingUiState.Entering) {
+private fun EnteringPanel(
+    state: PairingUiState.Entering,
+    gatewayUrl: String,
+    actions: PairingActions,
+) {
+    var editing by remember { mutableStateOf(false) }
     Text(stringResource(R.string.pairing_step), style = RcType.Label, color = RcColor.Muted)
     Text(stringResource(R.string.pairing_title), style = RcType.StateTitle, color = RcColor.Paper)
     Text(stringResource(R.string.pairing_subtitle), style = RcType.Body, color = RcColor.Muted)
     CodeDisplay(code = state.code, secondsLeft = state.secondsLeft)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PrimaryButton(stringResource(R.string.pairing_scan), onClick = actions.onScan)
+        Text(
+            text = stringResource(R.string.pairing_gateway, gatewayUrl),
+            style = RcType.Telemetry,
+            color = RcColor.Muted,
+            modifier = Modifier.clickable { editing = true }.padding(vertical = 14.dp),
+        )
+    }
+    if (editing) {
+        GatewayDialog(gatewayUrl, onSave = actions.onGateway, onClose = { editing = false })
+    }
+}
+
+@Composable
+private fun GatewayDialog(current: String, onSave: (String) -> Boolean, onClose: () -> Unit) {
+    var typed by remember { mutableStateOf(current) }
+    var refused by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.pairing_gateway_title)) },
+        text = {
+            OutlinedTextField(
+                value = typed,
+                onValueChange = {
+                    typed = it
+                    refused = false
+                },
+                singleLine = true,
+                isError = refused,
+                supportingText = { Text(stringResource(R.string.pairing_gateway_hint)) },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (onSave(typed)) onClose() else refused = true }) {
+                Text(stringResource(R.string.pairing_gateway_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.pairing_cancel)) }
+        },
+    )
 }
 
 @Composable

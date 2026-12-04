@@ -5,6 +5,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mbds.smartrccar.controller.domain.GatewayAddress
 import mbds.smartrccar.controller.ports.CarEndpoint
 import mbds.smartrccar.controller.ports.PairingApi
 import mbds.smartrccar.controller.ports.PairingOutcome
@@ -19,7 +20,9 @@ import org.json.JSONObject
  * artifacts and a compiler plugin: HttpURLConnection and org.json both ship
  * with Android.
  */
-class HttpPairingApi(private val baseUrl: String) : PairingApi {
+class HttpPairingApi(private val gateway: GatewayAddress) : PairingApi {
+
+    private val baseUrl: String get() = "${gateway.url.value}/api/v1"
 
     override suspend fun pair(code: String, driverId: String): PairingOutcome =
         withContext(Dispatchers.IO) {
