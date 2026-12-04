@@ -12,9 +12,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import mbds.smartrccar.controller.domain.GatewayAddress
 import mbds.smartrccar.controller.domain.KeypadCursor
 import mbds.smartrccar.controller.domain.KeypadKey
 import mbds.smartrccar.controller.domain.PadKey
+import mbds.smartrccar.controller.domain.PairingLink
 import mbds.smartrccar.controller.ports.CarEndpoint
 import mbds.smartrccar.controller.ports.PairingApi
 import mbds.smartrccar.controller.ports.PairingOutcome
@@ -35,6 +37,7 @@ data class PairedCar(val sessionId: String, val endpoint: CarEndpoint)
 @HiltViewModel
 class PairingViewModel @Inject constructor(
     private val api: PairingApi,
+    private val gateway: GatewayAddress,
     @Named("driverId") private val driverId: String,
     @Named("network") private val network: String,
 ) : ViewModel() {
@@ -44,6 +47,9 @@ class PairingViewModel @Inject constructor(
 
     private val paired = MutableStateFlow<PairedCar?>(null)
     val car: StateFlow<PairedCar?> = paired.asStateFlow()
+
+    val gatewayUrl: StateFlow<String> = gateway.url
+    val signalingUrl: String get() = gateway.signalingUrl
 
     private var attempt = 1
     private var countdown: Job? = null
@@ -126,6 +132,15 @@ class PairingViewModel @Inject constructor(
         val entering = screen.value as? PairingUiState.Entering ?: return
         if (!entering.complete) return
         submit(entering.code)
+    }
+
+    fun useGateway(address: String): Boolean = gateway.moveTo(address)
+
+    fun scanned(text: String) {
+        val link = PairingLink.parse(text) ?: return
+        if (paired.value != null || screen.value is PairingUiState.Checking) return
+        gateway.moveTo(link.gateway)
+        submit(link.code)
     }
 
     fun retry() {
