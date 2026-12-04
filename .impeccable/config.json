@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "simulator/web/index.html"
+        ],
+        "createdAt": "2026-12-04T20:38:54.313Z",
+        "reason": "agent decision: pairing-qr is hidden until main.ts sets its src"
+      }
+    ]
+  }
+}
