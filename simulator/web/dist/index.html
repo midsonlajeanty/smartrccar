@@ -4,17 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Banc d'essai - Smart RC Car</title>
-    <script type="module" crossorigin src="./assets/index-DAPnAOqf.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Dg7HLdi5.css">
+    <script type="module" crossorigin src="./assets/index-B5cfRwNQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CmmunFD2.css">
   </head>
   <body>
     <header>
-      <h1>Banc d'essai</h1>
-      <p id="link" class="link">connexion au banc...</p>
+      <div>
+        <h1>Banc d'essai</h1>
+        <p id="link" class="link">connexion au banc...</p>
+      </div>
+      <a id="app-download" class="download" href="https://github.com/midsonlajeanty/smartrccar/releases/latest">
+        <span class="label">Application Android</span>
+        <span>télécharger <span id="app-version"></span></span>
+      </a>
     </header>
 
     <main class="board">
-      <section class="panel">
+      <section class="panel pairing-panel">
         <h2>Appairage</h2>
         <div class="pairing">
           <img id="pairing-qr" class="qr" alt="QR code d'appairage" hidden />
@@ -25,7 +31,7 @@
         </div>
       </section>
 
-      <section class="panel tall">
+      <section class="panel track-panel">
         <h2>Piste</h2>
         <canvas id="track" class="circuit"></canvas>
         <p class="hint">
@@ -33,17 +39,17 @@
         </p>
       </section>
 
-      <section class="panel">
+      <section class="panel camera-panel">
         <h2>Caméra</h2>
         <img id="camera" class="camera" src="/stream" alt="vue de la voiture" />
       </section>
 
-      <section class="panel wide">
+      <section class="panel telemetry-panel">
         <h2>Télémétrie</h2>
         <div class="grid" id="readouts"></div>
       </section>
 
-      <section class="panel wide">
+      <section class="panel gamepad-panel">
         <h2>Manette</h2>
         <div class="sticks">
           <div class="stick">

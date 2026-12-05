@@ -11,6 +11,7 @@ import { listen } from "./keyboard";
 import { secondsLeft, watchPairing, type Pairing } from "./pairing";
 import { READOUTS } from "./readouts";
 import { mountTrack } from "./track";
+import { showLatestApp } from "./release";
 import "./console.css";
 
 /** Past this, the link is shown as broken rather than merely quiet. */
@@ -62,6 +63,7 @@ function start(): void {
   const state = element("state");
   listen();
 
+  void showLatestApp(element<HTMLAnchorElement>("app-download"), element("app-version"));
   mountTrack(element<HTMLCanvasElement>("track"), {
     pose: element("track-pose"),
     speed: element("track-speed"),
