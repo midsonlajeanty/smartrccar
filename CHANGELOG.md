@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/midsonlajeanty/smartrccar/compare/v0.3.0...v0.3.1) (2026-12-05)
+
+
+### Fixes
+
+* **controller:** ask for local network access so Android 17 lets the car through ([9e16a5b](https://github.com/midsonlajeanty/smartrccar/commit/9e16a5b70cd6b7ee157e402a23ec206e03e7e138))
+
 ## [0.3.0](https://github.com/midsonlajeanty/smartrccar/compare/v0.2.1...v0.3.0) (2026-12-05)
 
 
