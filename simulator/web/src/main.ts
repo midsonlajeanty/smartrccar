@@ -57,13 +57,19 @@ function paintStick(name: string, value: number): void {
   fill.style.width = `${Math.abs(value) / 2}%`;
 }
 
+const PHONE = "(max-width: 699px), (max-height: 499px)";
+
 function start(): void {
+  void showLatestApp(element<HTMLAnchorElement>("app-download"), element("app-version"));
+  if (matchMedia(PHONE).matches) {
+    return;
+  }
+
   const values = buildReadouts();
   const link = element("link");
   const state = element("state");
   listen();
-
-  void showLatestApp(element<HTMLAnchorElement>("app-download"), element("app-version"));
+  element<HTMLImageElement>("camera").src = "/stream";
   mountTrack(element<HTMLCanvasElement>("track"), {
     pose: element("track-pose"),
     speed: element("track-speed"),

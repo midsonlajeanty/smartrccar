@@ -246,12 +246,12 @@ kbd {
 .board {
   min-height: 0;
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  grid-template-columns: 320px minmax(0, 1fr) 340px;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    "pairing track telemetry"
-    "camera track telemetry"
-    "camera track gamepad";
+    "pairing camera telemetry"
+    "track camera telemetry"
+    "track camera gamepad";
   gap: 12px;
 }
 
@@ -361,5 +361,29 @@ kbd {
   .camera {
     flex: none;
     height: auto;
+  }
+}
+
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 699px), (max-height: 499px) {
+  .board,
+  footer,
+  .link {
+    display: none;
+  }
+
+  header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .phone-only {
+    display: block;
+    margin: 0;
+    color: var(--dim);
+    line-height: 1.7;
   }
 }
