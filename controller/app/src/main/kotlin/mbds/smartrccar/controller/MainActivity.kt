@@ -2,6 +2,8 @@ package mbds.smartrccar.controller
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -9,6 +11,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -60,6 +64,15 @@ class MainActivity : ComponentActivity() {
             ControllerTheme { ControllerApp(gamepad, pairing) }
         }
         if (savedInstanceState == null) openLink(intent)
+        askForLocalNetwork()
+    }
+
+    // From Android 17 on, the car's UDP ports and video are unreachable on the
+    // local network without this permission, while the internet keeps working.
+    private fun askForLocalNetwork() {
+        if (Build.VERSION.SDK_INT < LOCAL_NETWORK_SDK) return
+        if (ContextCompat.checkSelfPermission(this, LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(LOCAL_NETWORK)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -86,6 +99,11 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         gamepad.onKeyEvent(event) || super.dispatchKeyEvent(event)
+
+    private companion object {
+        const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+        const val LOCAL_NETWORK_SDK = 37
+    }
 
     private fun goImmersive() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
