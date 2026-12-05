@@ -11,7 +11,6 @@ import { listen } from "./keyboard";
 import { secondsLeft, watchPairing, type Pairing } from "./pairing";
 import { READOUTS } from "./readouts";
 import { mountTrack } from "./track";
-import { showLatestApp } from "./release";
 import "./console.css";
 
 /** Past this, the link is shown as broken rather than merely quiet. */
@@ -60,7 +59,6 @@ function paintStick(name: string, value: number): void {
 const PHONE = "(max-width: 699px), (max-height: 499px)";
 
 function start(): void {
-  void showLatestApp(element<HTMLAnchorElement>("app-download"), element("app-version"));
   if (matchMedia(PHONE).matches) {
     return;
   }
