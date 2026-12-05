@@ -380,6 +380,17 @@ kbd {
     align-items: stretch;
   }
 
+  .download {
+    padding: 14px 16px;
+    background: var(--run);
+    border-color: var(--run);
+    color: #10131a;
+  }
+
+  .download .label {
+    color: #10131a;
+  }
+
   .phone-only {
     display: block;
     margin: 0;
