@@ -14,6 +14,7 @@ import mbds.smartrccar.controller.adapters.SystemClock
 import mbds.smartrccar.controller.adapters.input.GamepadInputSource
 import mbds.smartrccar.controller.adapters.input.TouchInputSource
 import mbds.smartrccar.controller.adapters.net.UdpControlTransport
+import mbds.smartrccar.controller.adapters.net.UdpLink
 import mbds.smartrccar.controller.adapters.net.UdpTelemetrySource
 import mbds.smartrccar.controller.adapters.pairing.HttpPairingApi
 import mbds.smartrccar.controller.domain.EmergencyLatch
@@ -44,10 +45,13 @@ object AdapterModule {
     fun clock(): Clock = SystemClock()
 
     @Provides @Singleton
-    fun controlTransport(): ControlTransport = UdpControlTransport()
+    fun udpLink(): UdpLink = UdpLink()
 
     @Provides @Singleton
-    fun telemetrySource(): TelemetrySource = UdpTelemetrySource()
+    fun controlTransport(link: UdpLink): ControlTransport = UdpControlTransport(link)
+
+    @Provides @Singleton
+    fun telemetrySource(link: UdpLink): TelemetrySource = UdpTelemetrySource(link)
 
     @Provides @Singleton
     fun gatewayAddress(@ApplicationContext context: Context): GatewayAddress {
