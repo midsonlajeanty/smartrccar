@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.2](https://github.com/midsonlajeanty/smartrccar/compare/v0.3.1...v0.3.2) (2026-12-07)
+
+
+### Features
+
+* **controller:** hear the telemetry on the socket the commands leave from ([6f478f5](https://github.com/midsonlajeanty/smartrccar/commit/6f478f5e8e8b3d26c5700692e5bd80210b80559c))
+* **daemon:** send telemetry back to the port the commands came from, and to the bench ([2abfc1d](https://github.com/midsonlajeanty/smartrccar/commit/2abfc1d3dc5bb705970ac06f9e984e9998e63d26))
+* let a phone drive the hosted bench over its public address ([10ae1cc](https://github.com/midsonlajeanty/smartrccar/commit/10ae1cc15c6d5c2645bdcb3eafe0718fa63dd863))
+* **simulator:** leave the car to the phone while nobody is at the keyboard ([32c956b](https://github.com/midsonlajeanty/smartrccar/commit/32c956bfc10d05c7a3d41c2dafa426816d66e318))
+
+
+### Fixes
+
+* **daemon:** send telemetry from the port the commands arrive on ([2a8faca](https://github.com/midsonlajeanty/smartrccar/commit/2a8faca04030ae8d0cf1f4675bddf1be89a922e4))
+* line up uv.lock with the released version ([63faad4](https://github.com/midsonlajeanty/smartrccar/commit/63faad461bbb4de37256de8637e12bc811bdbae7))
+
 ## [0.3.1](https://github.com/midsonlajeanty/smartrccar/compare/v0.3.0...v0.3.1) (2026-12-05)
 
 
