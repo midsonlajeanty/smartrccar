@@ -16,7 +16,7 @@ from itertools import pairwise
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from contract.protocol import ControlFlags, MessageType, encode_control, frame
+from contract.protocol import ControlFlags, MessageType, decode_control, encode_control, frame
 from contract.smartrccar.v1.rc_pb2 import ControlCommand
 from daemon.adapters import pairing_qr
 from daemon.adapters.fake_clock import FakeClock
@@ -475,6 +475,50 @@ def _through_console(car: ThreadingHTTPServer, path: str) -> tuple[int, dict[str
         relay.server_close()
 
 
+TICK_S = 1 / 30
+
+
+def test_an_idle_bench_leaves_the_car_to_another_driver() -> None:
+    bench = Bench("127.0.0.1", None, 0)
+    try:
+        check(bench.next_packet(0.0) is None, "nobody at the keyboard, the phone drives")
+    finally:
+        bench.close()
+
+
+def test_a_waking_bench_releases_the_car_before_driving_it() -> None:
+    bench = Bench("127.0.0.1", None, 0)
+    try:
+        bench.hold(["up"])
+        first, second = bench.next_packet(0.0), bench.next_packet(TICK_S)
+        check(first is not None and second is not None, "keys held, the bench drives")
+        assert first is not None and second is not None
+        check(
+            decode_control(first).throttle == 0, "a car in failsafe only leaves it on neutral"
+        )
+        check(decode_control(second).throttle > 0, "then the throttle follows the key")
+    finally:
+        bench.close()
+
+
+def test_a_released_bench_goes_quiet_again() -> None:
+    bench = Bench("127.0.0.1", None, 0)
+    try:
+        bench.hold(["up"])
+        now = 0.0
+        for _ in range(10):
+            bench.next_packet(now)
+            now += TICK_S
+        bench.hold([])
+        sent: bytes | None = b""
+        for _ in range(150):
+            sent = bench.next_packet(now)
+            now += TICK_S
+        check(sent is None, "keys released and the car stopped, the bench hands over")
+    finally:
+        bench.close()
+
+
 def test_the_console_relays_a_body_the_browser_can_see_the_end_of() -> None:
     payload = b'{"code":"471908","attached":true}'
     car = _started(_fake_car(payload))
@@ -593,6 +637,9 @@ TESTS: list[Callable[[], None]] = [
     test_telemetry_goes_back_to_the_port_the_commands_came_from,
     test_a_mirror_sees_the_telemetry_whoever_drives,
     test_a_recording_round_trips,
+    test_an_idle_bench_leaves_the_car_to_another_driver,
+    test_a_waking_bench_releases_the_car_before_driving_it,
+    test_a_released_bench_goes_quiet_again,
     test_the_console_relays_a_body_the_browser_can_see_the_end_of,
     test_the_console_passes_on_a_refusal_instead_of_blaming_the_network,
     test_a_standing_car_does_not_turn_on_the_spot,

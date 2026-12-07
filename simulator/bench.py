@@ -32,6 +32,8 @@ from simulator.recording import Recorder, Way
 SEND_HZ = 30
 STEP = 8
 RELEASE = 5
+# How long the bench keeps talking after the last key, so a neutral press lands.
+LINGER_S = 1.0
 
 DIRECTIONS = frozenset({"up", "down", "left", "right"})
 
@@ -66,6 +68,9 @@ class Bench:
         self._last_telemetry_at: float | None = None
         self._latency_ms: int | None = None
         self._awaiting: tuple[CarState, float] | None = None
+        self._started_at = time.monotonic()
+        self._linger_until = 0.0
+        self._awake = False
         self.car_host = car_host
         self.running = True
 
@@ -77,6 +82,7 @@ class Bench:
 
     def press(self, action: str) -> None:
         with self._lock:
+            self._linger_until = time.monotonic() + LINGER_S
             if action == "estop":
                 self._flags |= ControlFlags.ESTOP
                 self._throttle = 0
@@ -121,26 +127,45 @@ class Bench:
         if self._flags & ControlFlags.ESTOP:
             self._throttle = 0
 
+    def _busy(self) -> bool:
+        return bool(
+            self._held or self._throttle or self._steering or self._flags & ControlFlags.ESTOP
+        )
+
+    def next_packet(self, now: float) -> bytes | None:
+        """The next command, or None while nobody is at the keyboard.
+
+        A bench that kept talking would drown the phone sharing its car.
+        """
+        with self._lock:
+            if self._busy():
+                self._linger_until = max(self._linger_until, now + LINGER_S)
+            if now >= self._linger_until:
+                self._awake = False
+                return None
+            if self._awake:
+                self._advance_sticks()
+            self._awake = True
+            self._seq = (self._seq + 1) % 0x10000
+            return encode_control(
+                ControlCommand(
+                    seq=self._seq,
+                    t_ms=round(max(0.0, now - self._started_at) * 1000),
+                    steering=self._steering,
+                    throttle=self._throttle,
+                    flags=int(self._flags),
+                )
+            )
+
     def send_loop(self) -> None:
         period = 1 / SEND_HZ
-        started_at = time.monotonic()
         while self.running:
-            with self._lock:
-                self._advance_sticks()
-                self._seq = (self._seq + 1) % 0x10000
-                packet = encode_control(
-                    ControlCommand(
-                        seq=self._seq,
-                        t_ms=round((time.monotonic() - started_at) * 1000),
-                        steering=self._steering,
-                        throttle=self._throttle,
-                        flags=int(self._flags),
-                    )
-                )
-            self._control.sendto(packet, self._car)
-            self._sent_at.append(time.monotonic())
-            if self._recorder is not None:
-                self._recorder.write(Way.CONTROL, packet)
+            packet = self.next_packet(time.monotonic())
+            if packet is not None:
+                self._control.sendto(packet, self._car)
+                self._sent_at.append(time.monotonic())
+                if self._recorder is not None:
+                    self._recorder.write(Way.CONTROL, packet)
             time.sleep(period)
 
     def receive_loop(self) -> None:
