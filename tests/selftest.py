@@ -23,6 +23,7 @@ from daemon.adapters.fake_clock import FakeClock
 from daemon.adapters.gateway_client import Announcement, GatewayClient, PairingScreen
 from daemon.adapters.sim_driver import SimDriver
 from daemon.adapters.sim_world import TRAIL_STEP_M, Pose, SimWorld
+from daemon.adapters.udp_command_source import UdpCommandSource
 from daemon.adapters.udp_telemetry_sink import UdpTelemetrySink
 from daemon.domain.controller import DriveController
 from daemon.domain.safety import (
@@ -281,6 +282,27 @@ def test_telemetry_goes_back_to_the_port_the_commands_came_from() -> None:
         sink.close()
         driver.close()
         legacy.close()
+
+
+def test_telemetry_leaves_from_the_port_the_commands_arrive_on() -> None:
+    source = UdpCommandSource("127.0.0.1", 0)
+    sink = UdpTelemetrySink(0, sending_from=source.socket)
+    driver = _listener()
+    try:
+        driver.sendto(b"command", source.socket.getsockname())
+        check(source.receive(1.0) == b"command", "the car hears the driver")
+        assert source.last_sender is not None
+        sink.aim_at(source.last_sender)
+        sink.publish(b"telemetry")
+        _, origin = driver.recvfrom(2048)
+        check(
+            origin == source.socket.getsockname(),
+            "a router only lets in an answer from the port the question went to",
+        )
+    finally:
+        sink.close()
+        source.close()
+        driver.close()
 
 
 def test_a_mirror_sees_the_telemetry_whoever_drives() -> None:
@@ -635,6 +657,7 @@ TESTS: list[Callable[[], None]] = [
     test_end_to_end_losing_the_driver_puts_the_car_in_safety,
     test_telemetry_round_trips,
     test_telemetry_goes_back_to_the_port_the_commands_came_from,
+    test_telemetry_leaves_from_the_port_the_commands_arrive_on,
     test_a_mirror_sees_the_telemetry_whoever_drives,
     test_a_recording_round_trips,
     test_an_idle_bench_leaves_the_car_to_another_driver,
