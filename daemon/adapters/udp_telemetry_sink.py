@@ -12,8 +12,16 @@ Address = tuple[str, int]
 
 
 class UdpTelemetrySink:
-    def __init__(self, port: int, mirrors: tuple[Address, ...] = ()) -> None:
-        self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    def __init__(
+        self,
+        port: int,
+        mirrors: tuple[Address, ...] = (),
+        sending_from: socket.socket | None = None,
+    ) -> None:
+        # Sending from the socket the commands arrive on lets the answer back
+        # through the driver's router, and through Docker's port mapping.
+        self._owned = sending_from is None
+        self._socket = sending_from or socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._port = port
         self._mirrors = mirrors
         self._driver: tuple[Address, ...] = ()
@@ -34,4 +42,5 @@ class UdpTelemetrySink:
                     self._driver = ()
 
     def close(self) -> None:
-        self._socket.close()
+        if self._owned:
+            self._socket.close()

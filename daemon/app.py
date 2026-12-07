@@ -91,7 +91,7 @@ def build_gateway_client(
 
 def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     source = UdpCommandSource(config.bind_host, config.control_port)
-    sink = UdpTelemetrySink(config.telemetry_port, config.telemetry_mirrors)
+    sink = UdpTelemetrySink(config.telemetry_port, config.telemetry_mirrors, source.socket)
     controller = DriveController(session_start_ms=clock.now_ms())
 
     video = build_video(config.driver, driver) if config.video_port else None

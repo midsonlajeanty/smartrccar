@@ -18,6 +18,10 @@ class UdpCommandSource:
         self._last_sender: tuple[str, int] | None = None
 
     @property
+    def socket(self) -> socket.socket:
+        return self._socket
+
+    @property
     def last_sender(self) -> tuple[str, int] | None:
         """Where to send telemetry back, learned from the incoming commands."""
         return self._last_sender
