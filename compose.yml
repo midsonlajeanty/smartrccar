@@ -20,6 +20,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     expose: ["8000"]
+    ports:
+      - "9000:9000/udp"
     depends_on:
       - gateway
     healthcheck:
@@ -33,3 +35,4 @@ services:
       # nosemgrep: detect-insecure-websocket
       RC_SIGNALING_URL: ws://gateway:8080/ws/signaling
       RC_CAR_ID: hosted-car
+      RC_ADVERTISED_HOST: ${RC_ADVERTISED_HOST:-}

@@ -273,11 +273,21 @@ fait que les datagrammes ne sortent jamais du conteneur, et le navigateur ne
 parle que HTTP. La console relaie aussi l'image et la position de la voiture,
 donc une seule adresse est à publier.
 
-Ce qui ne marche pas en hébergé, et il faut le savoir : **le téléphone ne peut
-pas piloter une voiture hébergée**. Ses commandes sont en UDP et son flux
-WebRTC aurait besoin d'un serveur STUN pour traverser deux réseaux. Le
-téléphone reste la démonstration du réseau local ; l'hébergement est celle du
-navigateur.
+Le téléphone peut aussi piloter la voiture hébergée, à trois conditions :
+
+- le port UDP 9000 du serveur est ouvert (pare-feu de l'hébergeur compris),
+  et `compose.yml` le publie ;
+- `RC_ADVERTISED_HOST` donne l'adresse IP publique du serveur. Un nom de
+  domaine derrière le proxy Cloudflare ne convient pas : Cloudflare ne
+  transporte pas l'UDP ;
+- la voiture répond au port d'où viennent les commandes, ce qui laisse passer
+  la télémétrie à travers la box du téléphone.
+
+Le banc se tait tant que personne n'appuie sur une touche, pour laisser la
+voiture au téléphone, et continue d'afficher la télémétrie grâce à
+`RC_TELEMETRY_MIRROR`. La vidéo WebRTC n'a pas de serveur STUN : hors du réseau
+local, l'application passe à l'image MJPEG, qui ne traverse pas non plus le
+proxy. Le pilotage marche, l'image reste celle du navigateur.
 
 ## Une limite de l'émulateur, à connaître
 
