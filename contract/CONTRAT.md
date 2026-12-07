@@ -22,9 +22,16 @@ gagne.**
 | Canal | Qui parle | Transport | Cadence |
 |---|---|---|---|
 | Commandes | téléphone → voiture | UDP, port 9000 | 30/s |
-| Télémétrie | voiture → téléphone | UDP, port 9001 | 10/s |
+| Télémétrie | voiture → téléphone | UDP, port d'origine des commandes, et 9001 | 10/s |
 | Vidéo | voiture → téléphone | WebRTC (repli : MJPEG sur HTTP) | continu |
 | Appairage | les deux → serveur | HTTP + WebSocket, port 8080 | ponctuel |
+
+La voiture renvoie la télémétrie à l'adresse et au port d'où viennent les
+commandes : derrière une box, c'est le seul port par lequel la réponse peut
+entrer. Le téléphone écoute donc sur la socket qui envoie ses commandes. La
+voiture envoie aussi une copie au port 9001, pour les pilotes qui n'écoutent
+que là, et peut en envoyer une à un observateur qui ne pilote pas
+(`RC_TELEMETRY_MIRROR`, le banc d'essai).
 
 Pourquoi UDP pour le pilotage : si un paquet se perd, on ne veut surtout pas
 le renvoyer. Une commande vieille de 200 ms est bonne à jeter — la suivante
