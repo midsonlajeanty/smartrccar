@@ -8,24 +8,30 @@ from __future__ import annotations
 
 import socket
 
+Address = tuple[str, int]
+
 
 class UdpTelemetrySink:
-    def __init__(self, port: int) -> None:
+    def __init__(self, port: int, mirrors: tuple[Address, ...] = ()) -> None:
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._port = port
-        self._destination: tuple[str, int] | None = None
+        self._mirrors = mirrors
+        self._driver: tuple[Address, ...] = ()
 
-    def aim_at(self, host: str) -> None:
-        self._destination = (host, self._port)
+    def aim_at(self, sender: Address) -> None:
+        # A router only lets the answer in on the port the commands left from.
+        # The fixed port stays for drivers that listen there.
+        host, port = sender[0], sender[1]
+        self._driver = tuple(dict.fromkeys(((host, port), (host, self._port))))
 
     def publish(self, packet: bytes) -> None:
-        if self._destination is None:
-            return
-        try:
-            self._socket.sendto(packet, self._destination)
-        except OSError:
-            # A driver that went away must not take the car down with it.
-            self._destination = None
+        for destination in dict.fromkeys((*self._driver, *self._mirrors)):
+            try:
+                self._socket.sendto(packet, destination)
+            except OSError:
+                # A driver that went away must not take the car down with it.
+                if destination in self._driver:
+                    self._driver = ()
 
     def close(self) -> None:
         self._socket.close()

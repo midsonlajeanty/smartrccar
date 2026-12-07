@@ -91,7 +91,7 @@ def build_gateway_client(
 
 def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
     source = UdpCommandSource(config.bind_host, config.control_port)
-    sink = UdpTelemetrySink(config.telemetry_port)
+    sink = UdpTelemetrySink(config.telemetry_port, config.telemetry_mirrors)
     controller = DriveController(session_start_ms=clock.now_ms())
 
     video = build_video(config.driver, driver) if config.video_port else None
@@ -145,7 +145,7 @@ def run(config: Config, clock: Clock, driver: HardwareDriver) -> None:
             if packet is not None:
                 controller.on_packet(packet, now_ms)
                 if source.last_sender is not None:
-                    sink.aim_at(source.last_sender[0])
+                    sink.aim_at(source.last_sender)
 
             reading = driver.read()
             decision = controller.step(now_ms, reading)
