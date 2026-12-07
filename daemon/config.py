@@ -24,6 +24,16 @@ def _env_int(name: str, default: int) -> int:
         raise SystemExit(f"{name} must be a whole number, got {raw!r}") from exc
 
 
+def _env_address(name: str) -> tuple[tuple[str, int], ...]:
+    raw = os.environ.get(name, "")
+    if not raw:
+        return ()
+    host, _, port = raw.rpartition(":")
+    if not host or not port.isdigit():
+        raise SystemExit(f"{name} must look like host:port, got {raw!r}")
+    return ((host, int(port)),)
+
+
 @dataclass(frozen=True)
 class Config:
     driver: DriverKind = DriverKind.SIM
@@ -31,6 +41,8 @@ class Config:
     control_port: int = CONTROL_PORT
     telemetry_port: int = TELEMETRY_PORT
     telemetry_hz: int = 10
+    # Who watches the car without driving it, such as the bench next to it.
+    telemetry_mirrors: tuple[tuple[str, int], ...] = ()
     loop_hz: int = 50
 
     # Empty means the car never announces itself, which is what the tests and
@@ -62,6 +74,7 @@ class Config:
             control_port=_env_int("RC_CONTROL_PORT", CONTROL_PORT),
             telemetry_port=_env_int("RC_TELEMETRY_PORT", TELEMETRY_PORT),
             telemetry_hz=_env_int("RC_TELEMETRY_HZ", 10),
+            telemetry_mirrors=_env_address("RC_TELEMETRY_MIRROR"),
             loop_hz=_env_int("RC_LOOP_HZ", 50),
             gateway_url=os.environ.get("RC_GATEWAY_URL", "http://127.0.0.1:8080/api/v1"),
             car_id=os.environ.get("RC_CAR_ID", "sim-car"),

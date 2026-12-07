@@ -33,6 +33,7 @@ SHUTDOWN_GRACE_S = 10
 
 def start_car() -> subprocess.Popen[bytes]:
     environment = dict(os.environ, RC_DRIVER="sim")
+    environment.setdefault("RC_TELEMETRY_MIRROR", f"127.0.0.1:{TELEMETRY_PORT}")
     return subprocess.Popen([sys.executable, "-u", "-m", "daemon"], env=environment, cwd=ROOT)
 
 

@@ -23,6 +23,7 @@ from daemon.adapters.fake_clock import FakeClock
 from daemon.adapters.gateway_client import Announcement, GatewayClient, PairingScreen
 from daemon.adapters.sim_driver import SimDriver
 from daemon.adapters.sim_world import TRAIL_STEP_M, Pose, SimWorld
+from daemon.adapters.udp_telemetry_sink import UdpTelemetrySink
 from daemon.domain.controller import DriveController
 from daemon.domain.safety import (
     CUTOFF_MS,
@@ -250,6 +251,55 @@ def test_telemetry_round_trips() -> None:
     check(telemetry.t_ms == 3000, "t_ms counts from the session start")
     check(telemetry.rejected_packets == 7, "the rejection counter is published")
     check(telemetry.battery_mv == 12600, "the battery is published")
+
+
+def _listener() -> socket.socket:
+    listener = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    listener.bind(("127.0.0.1", 0))
+    listener.settimeout(1.0)
+    return listener
+
+
+def _heard(listener: socket.socket) -> bytes | None:
+    try:
+        return listener.recv(2048)
+    except TimeoutError:
+        return None
+
+
+def test_telemetry_goes_back_to_the_port_the_commands_came_from() -> None:
+    driver, legacy = _listener(), _listener()
+    sink = UdpTelemetrySink(legacy.getsockname()[1])
+    try:
+        sink.aim_at(driver.getsockname())
+        sink.publish(b"telemetry")
+        check(
+            _heard(driver) == b"telemetry", "a driver behind a router only hears its own port"
+        )
+        check(_heard(legacy) == b"telemetry", "an older driver still listens on the fixed port")
+    finally:
+        sink.close()
+        driver.close()
+        legacy.close()
+
+
+def test_a_mirror_sees_the_telemetry_whoever_drives() -> None:
+    bench = _listener()
+    sink = UdpTelemetrySink(0, mirrors=(bench.getsockname(),))
+    try:
+        sink.publish(b"before anyone drives")
+        check(_heard(bench) == b"before anyone drives", "the bench watches an idle car")
+        phone = _listener()
+        sink.aim_at(phone.getsockname())
+        sink.publish(b"driven by a phone")
+        check(
+            _heard(bench) == b"driven by a phone",
+            "the bench keeps watching a car it does not drive",
+        )
+        phone.close()
+    finally:
+        sink.close()
+        bench.close()
 
 
 # --------------------------------------------------------------------------
@@ -540,6 +590,8 @@ TESTS: list[Callable[[], None]] = [
     test_wrong_type_is_dropped,
     test_end_to_end_losing_the_driver_puts_the_car_in_safety,
     test_telemetry_round_trips,
+    test_telemetry_goes_back_to_the_port_the_commands_came_from,
+    test_a_mirror_sees_the_telemetry_whoever_drives,
     test_a_recording_round_trips,
     test_the_console_relays_a_body_the_browser_can_see_the_end_of,
     test_the_console_passes_on_a_refusal_instead_of_blaming_the_network,
