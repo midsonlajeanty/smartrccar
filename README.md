@@ -275,8 +275,8 @@ donc une seule adresse est à publier.
 
 Le téléphone peut aussi piloter la voiture hébergée, à trois conditions :
 
-- le port UDP 9000 du serveur est ouvert (pare-feu de l'hébergeur compris),
-  et `compose.yml` le publie ;
+- les ports UDP 9000 et TCP 8081 du serveur sont ouverts (pare-feu de
+  l'hébergeur compris), et `compose.yml` les publie ;
 - `RC_ADVERTISED_HOST` donne l'adresse IP publique du serveur. Un nom de
   domaine derrière le proxy Cloudflare ne convient pas : Cloudflare ne
   transporte pas l'UDP ;
@@ -286,8 +286,8 @@ Le téléphone peut aussi piloter la voiture hébergée, à trois conditions :
 Le banc se tait tant que personne n'appuie sur une touche, pour laisser la
 voiture au téléphone, et continue d'afficher la télémétrie grâce à
 `RC_TELEMETRY_MIRROR`. La vidéo WebRTC n'a pas de serveur STUN : hors du réseau
-local, l'application passe à l'image MJPEG, qui ne traverse pas non plus le
-proxy. Le pilotage marche, l'image reste celle du navigateur.
+local, l'application passe au bout de cinq secondes à l'image MJPEG, servie
+directement par la voiture sur le port 8081.
 
 ## Une limite de l'émulateur, à connaître
 
