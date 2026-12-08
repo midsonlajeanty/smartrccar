@@ -22,6 +22,7 @@ services:
     expose: ["8000"]
     ports:
       - "9000:9000/udp"
+      - "8081:8081"
     depends_on:
       - gateway
     healthcheck:
