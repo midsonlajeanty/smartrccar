@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/midsonlajeanty/smartrccar/compare/v0.3.2...v0.3.3) (2026-12-08)
+
+
+### Fixes
+
+* publish the hosted car's video port for the phone ([#56](https://github.com/midsonlajeanty/smartrccar/issues/56)) ([cbb2aa9](https://github.com/midsonlajeanty/smartrccar/commit/cbb2aa965122522a34785735138d6617d039ba13))
+
 ## [0.3.2](https://github.com/midsonlajeanty/smartrccar/compare/v0.3.1...v0.3.2) (2026-12-07)
 
 

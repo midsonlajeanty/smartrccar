@@ -1,6 +1,6 @@
 [project]
 name = "smartrccar"
-version = "0.3.2"
+version = "0.3.3"
 description = "Smart RC Car - message contract and on-board daemon"
 readme = "README.md"
 authors = [
